@@ -41,7 +41,7 @@ Or with pip: `pip install qrsena`. To try it without installing: `uvx qrsena ui`
 qrsena ui
 ```
 
-Opens `http://127.0.0.1:8000` (Spanish, or English at `/en/`): fill in the business name, upload the logo, add locations and watch the flyer update. Colors are suggested from the logo, or pick a ready-made palette and fine-tune each color. Download everything as a `.zip`.
+Opens `http://127.0.0.1:8000` (Spanish, or English at `/en/`). It guides you in three steps (business, locations, design), or shows everything on one page if you prefer, with the flyer preview updating as you go. Colors are suggested from the logo, or pick a ready-made palette and fine-tune each color. Download everything as a `.zip`.
 
 ## 2. Command line
 

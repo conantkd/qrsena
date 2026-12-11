@@ -104,7 +104,28 @@
   .downloads details { flex-basis: 100%; }
   .downloads details summary { cursor: pointer; color: var(--muted); font-size: 14px; margin: 4px 0 8px; }
   .downloads details div { display: flex; flex-wrap: wrap; gap: 8px; }
-  .wizard-nav, .progress, .stepbar, .burger, .menu, .info-bar { display: none; }
+  .burger, .menu, .info-bar { display: none; }
+
+  /* ---------- guided steps (every screen); .full shows the whole tool at once ---------- */
+  .stepbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 2px 10px;
+             font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+  .progress { display: flex; gap: 6px; margin-bottom: 18px; }
+  .progress span { flex: 1; height: 4px; border-radius: 2px; background: var(--line); }
+  .progress span.done { background: var(--orange); }
+  main.tool:not(.full) #form [data-step] { display: none; }
+  main.tool[data-step="1"]:not(.full) #form [data-step="1"],
+  main.tool[data-step="2"]:not(.full) #form [data-step="2"],
+  main.tool[data-step="3"]:not(.full) #form [data-step="3"] { display: block; }
+  main.tool:not(.full) section > h2.label { display: none; }
+  main.tool:not(.full) .build-area .cta { display: none; }
+  .wizard-nav { display: flex; gap: 10px; align-items: center; margin-top: 20px; position: relative; }
+  .wizard-nav button { min-height: 48px; font-size: 16px; }
+  .wizard-nav #back { flex: 0 0 auto; }
+  .wizard-nav .next { flex: 1; background: var(--orange); color: #fff; font-weight: 700; }
+  .nav-error { display: none; position: absolute; left: 0; right: 0; bottom: 100%; margin-bottom: 8px;
+               background: var(--bad); color: #fff; border-radius: 8px; padding: 10px 12px; font-size: 14px; }
+  .nav-error.show { display: block; }
+  main.tool.full .progress, main.tool.full .wizard-nav { display: none; }
   .linkish { background: none; border: 0; padding: 4px 0; color: var(--orange); font-weight: 600; font-size: 14px; text-decoration: underline; }
 
   /* ---------- phones: a 3-step wizard with a fixed bottom bar ---------- */
@@ -118,16 +139,13 @@
     body { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
     main.tool { display: flex; flex-direction: column; gap: 12px; padding: 12px 0 28px; }
     #form { display: contents; }
-    main.tool [data-step] { display: none; }
-    main.tool[data-step="1"] [data-step="1"], main.tool[data-step="2"] [data-step="2"],
-    main.tool[data-step="3"] [data-step="3"] { display: block; }
+    /* the preview only shows on the last step (or in the one-page view) */
+    main.tool .preview { display: none; }
+    main.tool[data-step="3"] .preview, main.tool.full .preview { display: block; }
     section[data-step="1"] { order: 1; } section[data-step="2"] { order: 2; }
-    .preview { order: 3; position: static; } section[data-step="3"] { order: 4; } .build-area { order: 5; }
+    .preview { order: 3; position: static; align-self: stretch; } section[data-step="3"] { order: 4; } .build-area { order: 5; }
     section.block { margin-bottom: 0; }
-    .build-area .cta { display: none; }
-    .progress { display: flex; gap: 6px; order: 0; }
-    .progress span { flex: 1; height: 4px; border-radius: 2px; background: var(--line); }
-    .progress span.done { background: var(--orange); }
+    .stepbar, .progress { order: 0; margin-bottom: 0; }
     .stage { min-height: 0; padding: 8px; border-radius: 10px; }
     .stage img { max-height: 50vh; }
     .stage:has(.hint) { min-height: 200px; }
@@ -139,12 +157,10 @@
     #add { width: 100%; min-height: 44px; }
     .presets button { padding: 9px 12px; font-size: 14px; }
     .downloads a.zip { flex-basis: 100%; text-align: center; padding: 13px; font-size: 16px; }
-    .wizard-nav { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; gap: 10px; align-items: center;
+    .wizard-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; margin: 0;
                   padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: #fff;
                   border-top: 1px solid var(--line); box-shadow: 0 -6px 20px rgba(23,27,32,.08); }
-    .wizard-nav button { min-height: 48px; font-size: 16px; }
-    .wizard-nav #back { flex: 0 0 auto; }
-    .wizard-nav .next { flex: 1; background: var(--orange); color: #fff; font-weight: 700; }
+    .nav-error { left: 16px; right: 16px; }
     /* header: burger menu instead of links */
     header.top .wrap { padding-top: 10px; padding-bottom: 10px; }
     .burger { display: inline-flex; flex-direction: column; justify-content: center; gap: 5px; width: 44px; height: 44px;
@@ -168,16 +184,10 @@
     /* hero: just the headline */
     .hero p { display: none; }
     .hero h1 { font-size: 21px; }
-    /* step title + skip */
-    .stepbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 2px 10px; order: 0; font-size: 13px; color: var(--muted); }
-    /* "see everything": the desktop page in one column, no wizard */
+    /* "see everything": the whole tool in one column, no wizard */
     main.tool.full [data-step] { display: block; }
-    main.tool.full .progress, main.tool.full .wizard-nav { display: none; }
     main.tool.full .build-area .cta { display: block; }
     body.full-view { padding-bottom: 0; }
-    .nav-error { position: absolute; left: 16px; right: 16px; bottom: 100%; margin-bottom: 8px; display: none;
-                 background: var(--bad); color: #fff; border-radius: 8px; padding: 10px 12px; font-size: 14px; }
-    .nav-error.show { display: block; }
   }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 </style>
@@ -216,12 +226,12 @@
   </div>
 
   <main class="tool" id="tool" data-step="1">
-    <div class="stepbar">
-      <span id="step-title"></span>
-      <button type="button" class="linkish" id="skip"></button>
-    </div>
-    <div class="progress" aria-hidden="true"><span></span><span></span><span></span></div>
     <form id="form" autocomplete="off">
+      <div class="stepbar">
+        <span id="step-title"></span>
+        <button type="button" class="linkish" id="skip"></button>
+      </div>
+      <div class="progress" aria-hidden="true"><span></span><span></span><span></span></div>
       <section class="block" data-step="1">
         <h2 class="label">{{step_business}}</h2>
         <label for="brand">{{brand_label}}</label>
@@ -269,6 +279,12 @@
         <button type="button" class="cta" id="build">{{build}}</button>
         <p class="hint">{{policy_hint}}</p>
       </div>
+
+      <nav class="wizard-nav" aria-label="{{steps_label}}">
+        <div class="nav-error" id="nav-error" role="alert"></div>
+        <button type="button" class="ghost" id="back"></button>
+        <button type="button" class="next" id="next"></button>
+      </nav>
     </form>
 
     <div class="preview" data-step="3">
@@ -278,11 +294,6 @@
       <div class="downloads" id="downloads"></div>
     </div>
 
-    <nav class="wizard-nav" aria-label="{{steps_label}}">
-      <div class="nav-error" id="nav-error" role="alert"></div>
-      <button type="button" class="ghost" id="back"></button>
-      <button type="button" class="next" id="next"></button>
-    </nav>
   </main>
 </div>
 
@@ -405,7 +416,7 @@ const mobile = matchMedia("(max-width: 860px)");
 const previews = new Map(); // recent previews, so switching between locations is instant
 let step = 1, fullView = false;
 
-function previewShown() { return !mobile.matches || fullView || step === 3; }
+function previewShown() { return !mobile.matches || fullView || step === 3; } // desktop: always beside the steps
 
 function schedule() {
   clearTimeout(timer);
@@ -461,7 +472,7 @@ async function preview() {
 async function buildKit() {
   const config = readConfig();
   if (!valid(config)) return;
-  const btn = mobile.matches && !fullView ? $("next") : $("build");
+  const btn = fullView ? $("build") : $("next");
   const label = btn.textContent;
   btn.disabled = true; btn.textContent = T.generating;
   try {
@@ -539,10 +550,10 @@ function showStep(n, scroll = true) {
   navError("");
   $("step-title").textContent = T.step_title.replace("{n}", n).replace("{name}", T.wizard_steps[n - 1]);
   $("back").textContent = T.back;
-  $("back").style.visibility = n > 1 ? "visible" : "hidden";
+  $("back").hidden = n === 1;
   $("next").textContent = n < 3 ? `${T.next}: ${T.wizard_steps[n]}` : T.build_short;
   document.querySelectorAll(".progress span").forEach((el, i) => el.classList.toggle("done", i < n));
-  if (mobile.matches && scroll) $("tool").scrollIntoView({ behavior: "smooth", block: "start" });
+  if (scroll && $("tool").getBoundingClientRect().top < 0) $("tool").scrollIntoView({ behavior: "smooth", block: "start" });
   if (n === 3) preview();
 }
 
@@ -558,7 +569,7 @@ function setFullView(on) {
   } else {
     showStep(step, false);
   }
-  $("tool").scrollIntoView({ block: "start" });
+  if ($("tool").getBoundingClientRect().top < 0) $("tool").scrollIntoView({ block: "start" });
 }
 
 // ---------------------------------------------------------------- burger menu (phones)
