@@ -1,0 +1,20 @@
+{
+  "brand_name": "Café La Arepa",
+  "logo": "cafe-la-arepa-logo.png",
+  "language": "es",
+  "font": "auto",
+  "palette": {
+    "primary": "#EB8219",
+    "secondary": "#732D0A",
+    "accent": "#9A3412",
+    "text_dark": "#3B1A04",
+    "text_muted": "#5C4434",
+    "background": "#FFFDF9",
+    "stars": "#F59E0B"
+  },
+  "locations": [
+    {"name": "Sede Centro", "link": "ChIJN1t_tDeuEmsRUsoyG83frY4"},
+    {"name": "Sede Norte", "link": "https://g.page/r/EXAMPLE-NORTE/review"},
+    {"name": "Sede Sur", "link": "https://search.google.com/local/writereview?placeid=ChIJ2eUgeAK6j4ARbn5u_wAGqWA"}
+  ]
+}

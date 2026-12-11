@@ -1,0 +1,19 @@
+{
+  "name": "arepabytes",
+  "owner": {
+    "name": "ArepaBytes",
+    "email": "info@arepabytes.tech",
+    "url": "https://arepabytes.tech"
+  },
+  "metadata": {
+    "description": "Open source tools by ArepaBytes, a Colombian studio building websites, AI agents and automation."
+  },
+  "plugins": [
+    {
+      "name": "qrsena",
+      "source": "./",
+      "description": "Styled QR codes and print-ready flyers that ask customers for Google reviews.",
+      "category": "productivity"
+    }
+  ]
+}

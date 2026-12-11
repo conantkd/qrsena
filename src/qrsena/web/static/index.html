@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QRseña</title>
+<style>
+  :root {
+    --ink: #171B20; --muted: #5B6470; --line: #E5E1D8; --paper: #FFFBF5;
+    --gold: #F2B32C; --orange: #D97830; --bad: #B42318; --good: #157F3C;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--paper); }
+  header { display: flex; align-items: baseline; gap: 12px; padding: 18px 28px; border-bottom: 1px solid var(--line); }
+  header h1 { margin: 0; font-size: 22px; }
+  header span { color: var(--muted); }
+  main { display: grid; grid-template-columns: minmax(340px, 440px) 1fr; gap: 28px; padding: 24px 28px; }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+  section { margin-bottom: 22px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 10px; }
+  label { display: block; font-weight: 600; font-size: 13px; margin: 10px 0 4px; }
+  input[type=text], select { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font: inherit; }
+  input:focus, select:focus { outline: 2px solid var(--gold); border-color: transparent; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .colors { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+  .color { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+  .color input { width: 34px; height: 30px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: none; cursor: pointer; }
+  .loc { display: grid; grid-template-columns: 1fr 1.6fr auto; gap: 6px; margin-bottom: 6px; }
+  button { font: inherit; border: 0; border-radius: 8px; padding: 8px 14px; cursor: pointer; }
+  .ghost { background: transparent; border: 1px solid var(--line); }
+  .remove { background: transparent; color: var(--muted); padding: 8px; }
+  .primary { background: var(--ink); color: #fff; }
+  .hint { color: var(--muted); font-size: 12.5px; margin-top: 4px; }
+  .preview { position: sticky; top: 16px; align-self: start; }
+  .stage { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 16px; min-height: 420px; display: grid; place-items: center; position: relative; }
+  .stage img { max-width: 100%; max-height: 72vh; box-shadow: 0 4px 24px rgba(23,27,32,.12); }
+  .stage.loading::after { content: "Generando…"; position: absolute; top: 12px; right: 14px; color: var(--muted); font-size: 13px; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 12px 0; }
+  .tabs button.active { background: var(--gold); }
+  .status { margin: 10px 0; font-size: 14px; }
+  .status .ok { color: var(--good); } .status .bad { color: var(--bad); }
+  .downloads { display: flex; flex-wrap: wrap; gap: 8px; }
+  .downloads a { text-decoration: none; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 7px 12px; background: #fff; }
+  .downloads a.zip { background: var(--orange); color: #fff; border-color: var(--orange); }
+  footer { padding: 16px 28px; color: var(--muted); font-size: 13px; }
+  footer a { color: var(--orange); }
+</style>
+</head>
+<body>
+<header>
+  <h1>⭐ QRseña</h1>
+  <span>Volantes con QR para pedir reseñas en Google</span>
+</header>
+
+<main>
+  <form id="form" autocomplete="off">
+    <section>
+      <h2>Marca</h2>
+      <label for="brand">Nombre del negocio</label>
+      <input type="text" id="brand" value="Café La Arepa">
+      <label for="logo">Logo (PNG o JPG, se recorta en círculo)</label>
+      <input type="file" id="logo" accept=".png,.jpg,.jpeg,.webp">
+      <div class="row">
+        <div>
+          <label for="language">Idioma</label>
+          <select id="language"><option value="es">Español</option><option value="en">English</option></select>
+        </div>
+        <div>
+          <label for="font">Fuente</label>
+          <select id="font"><option value="auto">auto</option></select>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Sedes</h2>
+      <div id="locations"></div>
+      <button type="button" class="ghost" id="add">+ Añadir sede</button>
+      <p class="hint">Pega el enlace "Pedir reseñas" de tu Perfil de Empresa de Google (g.page/r/…/review) o un Place ID.</p>
+    </section>
+
+    <section>
+      <h2>Textos</h2>
+      <label for="title">Título</label>
+      <input type="text" id="title" placeholder="¡DÉJANOS TU OPINIÓN!">
+      <label for="subtitle">Subtítulo</label>
+      <input type="text" id="subtitle" placeholder="¿Cómo fue tu experiencia hoy?">
+      <p class="hint">Google prohíbe ofrecer premios por reseñas o pedirlas solo a clientes satisfechos.</p>
+    </section>
+
+    <section>
+      <h2>Colores</h2>
+      <div class="colors" id="colors"></div>
+    </section>
+  </form>
+
+  <div class="preview">
+    <div class="stage" id="stage"><span class="hint">La vista previa aparecerá aquí.</span></div>
+    <div class="tabs" id="tabs"></div>
+    <div class="status" id="status"></div>
+    <div class="downloads" id="downloads"></div>
+  </div>
+</main>
+
+<footer>Open source · Hecho por <a href="https://arepabytes.tech/" target="_blank" rel="noopener">ArepaBytes</a></footer>
+
+<script>
+const COLORS = [
+  ["primary", "QR centro", "#EB8219"], ["secondary", "QR borde", "#732D0A"],
+  ["accent", "Acento", "#9A3412"], ["text_dark", "Texto", "#3B1A04"],
+  ["text_muted", "Texto suave", "#5C4434"], ["background", "Fondo", "#FFFDF9"],
+  ["stars", "Estrellas", "#F59E0B"],
+];
+const $ = (id) => document.getElementById(id);
+let previewIndex = 0, timer = null, inflight = null;
+
+function colorInputs() {
+  $("colors").innerHTML = COLORS.map(([key, label, value]) =>
+    `<label class="color"><input type="color" data-key="${key}" value="${value}">${label}</label>`).join("");
+}
+
+function addLocation(name = "", link = "") {
+  const row = document.createElement("div");
+  row.className = "loc";
+  row.innerHTML = `<input type="text" placeholder="Sede Norte" class="loc-name">
+    <input type="text" placeholder="https://g.page/r/…/review" class="loc-link">
+    <button type="button" class="remove" title="Quitar">✕</button>`;
+  row.querySelector(".loc-name").value = name;
+  row.querySelector(".loc-link").value = link;
+  row.querySelector(".remove").onclick = () => {
+    if (document.querySelectorAll(".loc").length > 1) { row.remove(); schedule(); }
+  };
+  $("locations").appendChild(row);
+}
+
+function readConfig() {
+  const palette = {};
+  document.querySelectorAll("#colors input").forEach((i) => (palette[i.dataset.key] = i.value));
+  const locations = [...document.querySelectorAll(".loc")]
+    .map((r) => ({ name: r.querySelector(".loc-name").value.trim(), link: r.querySelector(".loc-link").value.trim() }))
+    .filter((l) => l.name && l.link);
+  return {
+    brand_name: $("brand").value.trim(),
+    language: $("language").value,
+    font: $("font").value,
+    title: $("title").value.trim() || null,
+    subtitle: $("subtitle").value.trim() || null,
+    palette, locations,
+  };
+}
+
+function schedule() { clearTimeout(timer); timer = setTimeout(generate, 600); }
+
+async function generate() {
+  const config = readConfig();
+  if (!config.brand_name || !config.locations.length) {
+    $("status").innerHTML = '<span class="bad">Escribe el nombre del negocio y al menos una sede con su enlace.</span>';
+    return;
+  }
+  previewIndex = Math.min(previewIndex, config.locations.length - 1);
+  const body = new FormData();
+  body.append("config", JSON.stringify(config));
+  body.append("preview", previewIndex);
+  if ($("logo").files[0]) body.append("logo", $("logo").files[0]);
+
+  if (inflight) inflight.abort();
+  inflight = new AbortController();
+  $("stage").classList.add("loading");
+  try {
+    const res = await fetch("/api/build", { method: "POST", body, signal: inflight.signal });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || "Error al generar");
+    render(data, config);
+  } catch (err) {
+    if (err.name !== "AbortError") $("status").innerHTML = `<span class="bad">⚠ ${err.message}</span>`;
+  } finally {
+    $("stage").classList.remove("loading");
+  }
+}
+
+function render(data, config) {
+  $("stage").innerHTML = `<img alt="Vista previa del volante" src="${data.preview}">`;
+  $("tabs").innerHTML = config.locations.map((l, i) =>
+    `<button type="button" class="ghost ${i === previewIndex ? "active" : ""}" data-i="${i}">${l.name}</button>`).join("");
+  $("tabs").querySelectorAll("button").forEach((b) => (b.onclick = () => { previewIndex = +b.dataset.i; generate(); }));
+
+  const lines = data.warnings.map((w) => `<div class="bad">⚠ ${w}</div>`);
+  if (data.ok && !data.warnings.length) lines.push('<div class="ok">✓ Todos los QR escanean correctamente.</div>');
+  $("status").innerHTML = lines.join("");
+
+  const labels = { a4: "PDF A4 (2 por hoja)", a5: "PDF A5 (carteles)", png: "QR PNG", svg: "QR SVG" };
+  const links = [`<a class="zip" href="${data.zip}">⬇ Descargar todo (.zip)</a>`];
+  for (const [kind, urls] of Object.entries(data.files))
+    urls.forEach((u, i) => links.push(`<a href="${u}" download>${labels[kind]}${urls.length > 1 ? " · " + config.locations[i].name : ""}</a>`));
+  $("downloads").innerHTML = links.join("");
+}
+
+async function init() {
+  colorInputs();
+  addLocation("Sede Centro", "https://g.page/r/EXAMPLE-CENTRO/review");
+  addLocation("Sede Norte", "https://g.page/r/EXAMPLE-NORTE/review");
+  const fonts = await (await fetch("/api/fonts")).json();
+  $("font").innerHTML = fonts.map((f) => `<option>${f}</option>`).join("");
+  $("form").addEventListener("input", schedule);
+  $("form").addEventListener("change", schedule);
+  $("add").onclick = () => addLocation();
+  generate();
+}
+init();
+</script>
+</body>
+</html>
