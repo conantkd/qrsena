@@ -104,7 +104,8 @@
   .downloads details { flex-basis: 100%; }
   .downloads details summary { cursor: pointer; color: var(--muted); font-size: 14px; margin: 4px 0 8px; }
   .downloads details div { display: flex; flex-wrap: wrap; gap: 8px; }
-  .wizard-nav, .progress { display: none; }
+  .wizard-nav, .progress, .stepbar, .burger, .menu, .info-bar { display: none; }
+  .linkish { background: none; border: 0; padding: 4px 0; color: var(--orange); font-weight: 600; font-size: 14px; text-decoration: underline; }
 
   /* ---------- phones: a 3-step wizard with a fixed bottom bar ---------- */
   @media (max-width: 860px) {
@@ -144,7 +145,36 @@
     .wizard-nav button { min-height: 48px; font-size: 16px; }
     .wizard-nav #back { flex: 0 0 auto; }
     .wizard-nav .next { flex: 1; background: var(--orange); color: #fff; font-weight: 700; }
-    #step-label { font-size: 12px; color: var(--muted); white-space: nowrap; }
+    /* header: burger menu instead of links */
+    header.top .wrap { padding-top: 10px; padding-bottom: 10px; }
+    .burger { display: inline-flex; flex-direction: column; justify-content: center; gap: 5px; width: 44px; height: 44px;
+              padding: 10px; background: transparent; border-radius: 8px; }
+    .burger span { display: block; height: 2px; background: #fff; border-radius: 2px; }
+    .menu:not([hidden]) { display: flex; flex-direction: column; position: absolute; left: 0; right: 0; z-index: 40;
+            background: var(--ink); padding: 4px 16px 14px; box-shadow: 0 12px 24px rgba(0,0,0,.25); }
+    header.top { position: relative; }
+    .menu a { color: #fff; text-decoration: none; padding: 13px 0; border-bottom: 1px solid rgba(255,255,255,.1); font-size: 16px; }
+    .menu a.lang { color: var(--gold); }
+    .menu-note { color: #9aa3ad; font-size: 12px; margin: 12px 0 0; }
+    /* everything below the tool lives behind the menu */
+    .info, footer { display: none; }
+    body.info-open { overflow: hidden; }
+    body.info-open .info { display: block; position: fixed; inset: 0; z-index: 50; overflow-y: auto; padding: 0 0 40px; }
+    body.info-open .info-bar { display: flex; position: sticky; top: 0; z-index: 1; justify-content: space-between; align-items: center;
+            background: var(--ink); color: #fff; padding: 10px 16px; margin-bottom: 20px; }
+    .info-bar .logo { font-size: 18px; }
+    .info [id] { scroll-margin-top: 76px; }
+    .info-bar button { background: rgba(255,255,255,.12); color: #fff; min-height: 40px; }
+    /* hero: just the headline */
+    .hero p { display: none; }
+    .hero h1 { font-size: 21px; }
+    /* step title + skip */
+    .stepbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 2px 10px; order: 0; font-size: 13px; color: var(--muted); }
+    /* "see everything": the desktop page in one column, no wizard */
+    main.tool.full [data-step] { display: block; }
+    main.tool.full .progress, main.tool.full .wizard-nav { display: none; }
+    main.tool.full .build-area .cta { display: block; }
+    body.full-view { padding-bottom: 0; }
     .nav-error { position: absolute; left: 16px; right: 16px; bottom: 100%; margin-bottom: 8px; display: none;
                  background: var(--bad); color: #fff; border-radius: 8px; padding: 10px 12px; font-size: 14px; }
     .nav-error.show { display: block; }
@@ -162,6 +192,19 @@
       <a href="https://github.com/conantkd/qrsena" target="_blank" rel="noopener">GitHub</a>
       <a class="lang" href="{{other_path}}" hreflang="{{other_lang}}">{{other_label}}</a>
     </nav>
+    <button type="button" class="burger" id="burger" aria-label="{{menu}}" aria-expanded="false" aria-controls="menu">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+  <div class="menu" id="menu" hidden>
+    <a href="#como-funciona">{{nav_how}}</a>
+    <a href="#preguntas">{{faq_title}}</a>
+    <a href="#desarrolladores">{{devs_short}}</a>
+    <a href="#terminos">{{terms_title}}</a>
+    <a href="https://github.com/conantkd/qrsena" target="_blank" rel="noopener">GitHub ↗</a>
+    <a class="lang" href="{{other_path}}" hreflang="{{other_lang}}">🌐 {{other_label}}</a>
+    <a href="https://arepabytes.tech/" target="_blank" rel="noopener">{{made_by}} ↗</a>
+    <p class="menu-note">QRseña v{{VERSION}} · {{not_affiliated}}</p>
   </div>
 </header>
 
@@ -173,6 +216,10 @@
   </div>
 
   <main class="tool" id="tool" data-step="1">
+    <div class="stepbar">
+      <span id="step-title"></span>
+      <button type="button" class="linkish" id="skip"></button>
+    </div>
     <div class="progress" aria-hidden="true"><span></span><span></span><span></span></div>
     <form id="form" autocomplete="off">
       <section class="block" data-step="1">
@@ -234,13 +281,16 @@
     <nav class="wizard-nav" aria-label="{{steps_label}}">
       <div class="nav-error" id="nav-error" role="alert"></div>
       <button type="button" class="ghost" id="back"></button>
-      <span id="step-label"></span>
       <button type="button" class="next" id="next"></button>
     </nav>
   </main>
 </div>
 
-<div class="info">
+<div class="info" id="info">
+  <div class="info-bar">
+    <span class="logo">⭐ QR<span>seña</span></span>
+    <button type="button" id="info-close">✕ {{close}}</button>
+  </div>
   <div class="wrap">
     <h2 id="como-funciona">{{how_title}}</h2>
     <div class="steps">
@@ -253,7 +303,7 @@
     <h2 id="preguntas">{{faq_title}}</h2>
     {{faq}}
 
-    <div class="devs">{{devs}}</div>
+    <div class="devs" id="desarrolladores">{{devs}}</div>
 
     <div class="terms" id="terminos">
       <h2>{{terms_title}}</h2>
@@ -353,9 +403,9 @@ function valid(config) {
 // ---------------------------------------------------------------- preview
 const mobile = matchMedia("(max-width: 860px)");
 const previews = new Map(); // recent previews, so switching between locations is instant
-let step = 1;
+let step = 1, fullView = false;
 
-function previewShown() { return !mobile.matches || step === 3; }
+function previewShown() { return !mobile.matches || fullView || step === 3; }
 
 function schedule() {
   clearTimeout(timer);
@@ -411,7 +461,7 @@ async function preview() {
 async function buildKit() {
   const config = readConfig();
   if (!valid(config)) return;
-  const btn = mobile.matches ? $("next") : $("build");
+  const btn = mobile.matches && !fullView ? $("next") : $("build");
   const label = btn.textContent;
   btn.disabled = true; btn.textContent = T.generating;
   try {
@@ -487,7 +537,7 @@ function showStep(n, scroll = true) {
   step = n;
   $("tool").dataset.step = n;
   navError("");
-  $("step-label").textContent = `${n}/3`;
+  $("step-title").textContent = T.step_title.replace("{n}", n).replace("{name}", T.wizard_steps[n - 1]);
   $("back").textContent = T.back;
   $("back").style.visibility = n > 1 ? "visible" : "hidden";
   $("next").textContent = n < 3 ? `${T.next}: ${T.wizard_steps[n]}` : T.build_short;
@@ -495,6 +545,36 @@ function showStep(n, scroll = true) {
   if (mobile.matches && scroll) $("tool").scrollIntoView({ behavior: "smooth", block: "start" });
   if (n === 3) preview();
 }
+
+// "See everything": leave the wizard and show the whole tool in one column.
+function setFullView(on) {
+  fullView = on;
+  $("tool").classList.toggle("full", on);
+  document.body.classList.toggle("full-view", on);
+  $("skip").textContent = on ? T.back_to_steps : T.skip;
+  if (on) {
+    $("step-title").textContent = "";
+    preview();
+  } else {
+    showStep(step, false);
+  }
+  $("tool").scrollIntoView({ block: "start" });
+}
+
+// ---------------------------------------------------------------- burger menu (phones)
+function setMenu(open) {
+  $("menu").hidden = !open;
+  $("burger").setAttribute("aria-expanded", String(open));
+}
+
+function openInfo(hash) {
+  setMenu(false);
+  document.body.classList.add("info-open");
+  const target = document.querySelector(hash);
+  if (target) target.scrollIntoView({ block: "start" });
+}
+
+function closeInfo() { document.body.classList.remove("info-open"); }
 
 function nextStep() {
   const config = readConfig();
@@ -525,9 +605,25 @@ async function init() {
   $("add").onclick = () => addLocation();
   $("build").onclick = buildKit;
   $("next").onclick = nextStep;
+  $("skip").textContent = T.skip;
+  $("skip").onclick = () => setFullView(!fullView);
+  $("burger").onclick = () => setMenu($("menu").hidden);
+  $("info-close").onclick = closeInfo;
+  document.querySelectorAll('.menu a[href^="#"], .info a[href^="#"], footer a[href^="#"]').forEach((a) => a.addEventListener("click", (e) => {
+    if (!mobile.matches) return;
+    e.preventDefault();
+    openInfo(a.getAttribute("href"));
+  }));
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") { setMenu(false); closeInfo(); } });
+  document.addEventListener("click", (e) => {
+    if (!$("menu").hidden && !e.target.closest("#menu, #burger")) setMenu(false);
+  });
   $("back").onclick = () => showStep(Math.max(1, step - 1));
   const foldOptions = () => document.querySelectorAll("details.more").forEach((d) => (d.open = !mobile.matches));
-  mobile.addEventListener("change", () => { foldOptions(); showStep(step, false); if (!mobile.matches) preview(); });
+  mobile.addEventListener("change", () => {
+    foldOptions(); setMenu(false); closeInfo(); showStep(step, false);
+    if (!mobile.matches) preview();
+  });
   foldOptions();
   showStep(1, false);
   if (!mobile.matches) preview();
