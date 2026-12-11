@@ -103,13 +103,13 @@ Tools it exposes:
 
 | Tool | What it does |
 |---|---|
-| `build_flyers` | Builds the full kit (A4, A5, PNG, SVG) for a brand and its locations, with a scan check per QR |
-| `make_qr` | One styled QR code PNG, checked after styling |
-| `review_link` | Turns a Google Place ID into a direct review link |
-| `check_qr` | Decodes an existing QR image and confirms where it points |
-| `preview_flyer` | Renders a page of a generated PDF so the agent can show you the design |
-| `suggest_palette` | Suggests flyer colors from a logo, adjusted so the QR still scans |
-| `list_palettes` | Ready-made palettes (cafe, forest, ocean, wine, charcoal) |
+| `build_review_kit` | Builds the full kit (A4, A5, PNG, SVG) for a brand and its locations, with a scan check per QR |
+| `render_pdf_page` | Renders a page of a generated PDF so the agent can show you the design |
+| `suggest_palette_from_logo` | Suggests flyer colors from a logo, adjusted so the QR still scans |
+| `list_preset_palettes` | Ready-made palettes (cafe, forest, ocean, wine, charcoal) |
+| `get_review_link` | Turns a Google Place ID into a direct review link |
+| `create_qr_code` | One styled QR code PNG, checked after styling |
+| `verify_qr_code` | Decodes an existing QR image and confirms where it points |
 | `list_fonts` | Fonts available on this machine |
 
 Files are written to `~/QRsena/<brand>` unless the agent passes `out_dir`.

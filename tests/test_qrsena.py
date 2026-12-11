@@ -157,3 +157,32 @@ def test_web_palette_endpoint():
     data = response.json()
     assert set(data["palette"]) >= {"primary", "secondary", "background"}
     assert data["logo_colors"]
+
+
+def test_mcp_tools_are_documented(tmp_path):
+    import asyncio
+    import json
+
+    from qrsena.mcp_server import mcp
+
+    async def run():
+        tools = await mcp.list_tools()
+        for tool in tools:
+            assert tool.title and tool.annotations and len(tool.description) > 200, tool.name
+            for name, prop in tool.input_schema.get("properties", {}).items():
+                assert prop.get("description"), f"{tool.name}.{name} has no description"
+        result = await mcp.call_tool(
+            "build_review_kit",
+            {
+                "brand_name": "Test",
+                "locations": [{"name": "Centro", "link": PLACE_ID}],
+                "palette": {"primary": "#1E6B52"},
+                "formats": ["png"],
+                "out_dir": str(tmp_path),
+            },
+        )
+        return {t.name for t in tools}, json.loads(result.content[0].text)
+
+    names, built = asyncio.run(run())
+    assert "build_review_kit" in names and "get_review_link" in names
+    assert built["ok"] and built["scans"]["Centro"]["ok"]

@@ -26,7 +26,7 @@ Ask only for what is missing:
 
 ### If the `qrsena` MCP tools are available (Claude Code plugin, Claude Desktop)
 
-Call `build_flyers` with the brand, locations, logo path, palette, language and texts. Then call `preview_flyer` on the A5 PDF to show the design. Use `review_link` to turn a Place ID into a link, `make_qr` for a single QR code and `check_qr` to verify an existing QR image.
+Call `build_review_kit` with the brand, locations, logo path, palette, language and texts. Then call `render_pdf_page` on the A5 PDF to show the design. Use `suggest_palette_from_logo` or `list_preset_palettes` for colors, `get_review_link` to turn a Place ID into a link, `create_qr_code` for a single QR code and `verify_qr_code` to check an existing QR image.
 
 ### Otherwise (claude.ai and other code environments)
 
