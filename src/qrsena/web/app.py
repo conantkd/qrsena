@@ -210,19 +210,20 @@ def _render_preview(config: BrandConfig, index: int) -> dict:
     except ValueError as exc:
         raise HTTPException(422, f"{location.name}: {exc}") from exc
     config.locations = [location]
-    qr_img = make_qr(location.link, config.logo, config.palette.primary, config.palette.secondary)
+    # Screen resolution is enough for the preview; the kit is built at print resolution.
+    qr_img = make_qr(location.link, config.logo, config.palette.primary, config.palette.secondary, box_size=10)
     scan = check_scan(qr_img, location.link, config.palette.background, config.language)
 
     pdf = io.BytesIO()
     build_a5_posters(pdf, config, [qr_img], register_font(config.font))
     doc = pypdfium2.PdfDocument(pdf.getvalue())
     try:
-        png = io.BytesIO()
-        doc[0].render(scale=1.3).to_pil().convert("RGB").save(png, format="PNG", optimize=True)
+        jpeg = io.BytesIO()
+        doc[0].render(scale=1.5).to_pil().convert("RGB").save(jpeg, format="JPEG", quality=88)
     finally:
         doc.close()
     return {
-        "preview": "data:image/png;base64," + base64.b64encode(png.getvalue()).decode(),
+        "preview": "data:image/jpeg;base64," + base64.b64encode(jpeg.getvalue()).decode(),
         "scan": scan.to_dict(),
     }
 

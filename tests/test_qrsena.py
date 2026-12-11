@@ -64,7 +64,7 @@ def test_web_preview_endpoint():
     )
     assert response.status_code == 200, response.text
     data = response.json()
-    assert data["preview"].startswith("data:image/png;base64,")
+    assert data["preview"].startswith("data:image/jpeg;base64,")
     assert data["scan"]["ok"]
 
 

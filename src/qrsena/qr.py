@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import math
+from functools import lru_cache
 from pathlib import Path
 
 import qrcode
 from PIL import Image, ImageChops, ImageDraw, ImageOps
 from qrcode.image.styledpil import StyledPilImage
-from qrcode.image.styles.colormasks import RadialGradiantColorMask
 from qrcode.image.styles.moduledrawers.pil import RoundedModuleDrawer
 from qrcode.image.svg import SvgPathImage
 
@@ -48,6 +49,23 @@ def _logo_badge(logo_path: Path, qr_width: int, padding: int = 10) -> Image.Imag
     return badge
 
 
+@lru_cache(maxsize=16)
+def _radial_gradient(size: int) -> Image.Image:
+    """Grayscale map of the distance to the center: 0 there, 255 at the corners.
+
+    Same formula as qrcode's RadialGradiantColorMask, computed on a small grid and
+    scaled up, so coloring a QR code takes milliseconds instead of a per-pixel loop.
+    """
+    n = 128
+    half = n / 2
+    norm = math.sqrt(2) * half
+    grid = Image.new("L", (n, n))
+    grid.putdata(
+        [min(255, round(255 * math.hypot(x + 0.5 - half, y + 0.5 - half) / norm)) for y in range(n) for x in range(n)]
+    )
+    return grid.resize((size, size), Image.BILINEAR)
+
+
 def make_qr(
     link: str,
     logo: str | Path | None = None,
@@ -65,15 +83,13 @@ def make_qr(
     qr.add_data(link)
     qr.make(fit=True)
 
-    img = qr.make_image(
-        image_factory=StyledPilImage,
-        module_drawer=RoundedModuleDrawer(),
-        color_mask=RadialGradiantColorMask(
-            back_color=(255, 255, 255),
-            center_color=hex_to_rgb(center_color),
-            edge_color=hex_to_rgb(edge_color),
-        ),
-    ).convert("RGBA")
+    # Rounded modules in black on white, then a radial gradient from the center
+    # color to the edge color painted through them (anti-aliased edges included).
+    modules = qr.make_image(image_factory=StyledPilImage, module_drawer=RoundedModuleDrawer()).convert("L")
+    gradient = ImageOps.colorize(
+        _radial_gradient(modules.width), black=hex_to_rgb(center_color), white=hex_to_rgb(edge_color)
+    )
+    img = Image.composite(Image.new("RGB", modules.size, (255, 255, 255)), gradient, modules).convert("RGBA")
 
     width, height = img.size
     badge_radius = 0.0

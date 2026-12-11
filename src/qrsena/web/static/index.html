@@ -98,6 +98,57 @@
   .lang { color: var(--gold) !important; opacity: 1 !important; font-weight: 600; }
   .terms { margin-top: 36px; color: var(--muted); font-size: 14px; }
   .terms h2 { font-size: 18px; color: var(--ink); }
+  details.more { margin-top: 12px; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; background: #fff; }
+  details.more summary { font-weight: 600; font-size: 13px; cursor: pointer; }
+  details.more .colors { margin-top: 10px; }
+  .downloads details { flex-basis: 100%; }
+  .downloads details summary { cursor: pointer; color: var(--muted); font-size: 14px; margin: 4px 0 8px; }
+  .downloads details div { display: flex; flex-wrap: wrap; gap: 8px; }
+  .wizard-nav, .progress { display: none; }
+
+  /* ---------- phones: a 3-step wizard with a fixed bottom bar ---------- */
+  @media (max-width: 860px) {
+    .wrap { padding: 0 16px; }
+    input[type=text], select { font-size: 16px; padding: 11px 12px; } /* 16px stops iOS zooming in */
+    .hero { padding: 16px 0 0; }
+    .hero h1 { font-size: 24px; }
+    .hero p { font-size: 15px; }
+    .badges { display: none; }
+    body { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+    main.tool { display: flex; flex-direction: column; gap: 12px; padding: 12px 0 28px; }
+    #form { display: contents; }
+    main.tool [data-step] { display: none; }
+    main.tool[data-step="1"] [data-step="1"], main.tool[data-step="2"] [data-step="2"],
+    main.tool[data-step="3"] [data-step="3"] { display: block; }
+    section[data-step="1"] { order: 1; } section[data-step="2"] { order: 2; }
+    .preview { order: 3; position: static; } section[data-step="3"] { order: 4; } .build-area { order: 5; }
+    section.block { margin-bottom: 0; }
+    .build-area .cta { display: none; }
+    .progress { display: flex; gap: 6px; order: 0; }
+    .progress span { flex: 1; height: 4px; border-radius: 2px; background: var(--line); }
+    .progress span.done { background: var(--orange); }
+    .stage { min-height: 0; padding: 8px; border-radius: 10px; }
+    .stage img { max-height: 50vh; }
+    .stage:has(.hint) { min-height: 200px; }
+    .tabs { flex-wrap: nowrap; overflow-x: auto; margin: 10px 0 4px; padding-bottom: 4px; }
+    .tabs button { flex: 0 0 auto; }
+    .loc { grid-template-columns: 1fr auto; grid-template-areas: "name remove" "link link"; gap: 6px;
+           padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; margin-bottom: 8px; }
+    .loc-name { grid-area: name; } .loc-link { grid-area: link; } .loc .remove { grid-area: remove; min-width: 44px; }
+    #add { width: 100%; min-height: 44px; }
+    .presets button { padding: 9px 12px; font-size: 14px; }
+    .downloads a.zip { flex-basis: 100%; text-align: center; padding: 13px; font-size: 16px; }
+    .wizard-nav { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; gap: 10px; align-items: center;
+                  padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: #fff;
+                  border-top: 1px solid var(--line); box-shadow: 0 -6px 20px rgba(23,27,32,.08); }
+    .wizard-nav button { min-height: 48px; font-size: 16px; }
+    .wizard-nav #back { flex: 0 0 auto; }
+    .wizard-nav .next { flex: 1; background: var(--orange); color: #fff; font-weight: 700; }
+    #step-label { font-size: 12px; color: var(--muted); white-space: nowrap; }
+    .nav-error { position: absolute; left: 16px; right: 16px; bottom: 100%; margin-bottom: 8px; display: none;
+                 background: var(--bad); color: #fff; border-radius: 8px; padding: 10px 12px; font-size: 14px; }
+    .nav-error.show { display: block; }
+  }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 </style>
 </head>
@@ -121,9 +172,10 @@
     <div class="badges"><span>{{badge_1}}</span><span>{{badge_2}}</span><span>{{badge_3}}</span><span>{{badge_4}}</span></div>
   </div>
 
-  <main class="tool">
+  <main class="tool" id="tool" data-step="1">
+    <div class="progress" aria-hidden="true"><span></span><span></span><span></span></div>
     <form id="form" autocomplete="off">
-      <section class="block">
+      <section class="block" data-step="1">
         <h2 class="label">{{step_business}}</h2>
         <label for="brand">{{brand_label}}</label>
         <input type="text" id="brand" maxlength="100" value="{{brand_default}}">
@@ -141,36 +193,50 @@
         </div>
       </section>
 
-      <section class="block">
+      <section class="block" data-step="2">
         <h2 class="label">{{step_locations}}</h2>
         <div id="locations"></div>
         <button type="button" class="ghost" id="add">{{add_location}}</button>
         <p class="hint">{{locations_hint}}</p>
       </section>
 
-      <section class="block">
+      <section class="block" data-step="3">
         <h2 class="label">{{step_texts}}</h2>
-        <label for="title">{{title_label}}</label>
-        <input type="text" id="title" maxlength="100" placeholder="{{title_placeholder}}">
-        <label for="subtitle">{{subtitle_label}}</label>
-        <input type="text" id="subtitle" maxlength="100" placeholder="{{subtitle_placeholder}}">
         <label>{{palette_label}}</label>
         <div class="presets" id="presets"></div>
         <p class="hint" id="palette-hint"></p>
-        <label>{{custom_label}}</label>
-        <div class="colors" id="colors"></div>
+        <details class="more" open>
+          <summary>{{custom_label}}</summary>
+          <div class="colors" id="colors"></div>
+        </details>
+        <details class="more" open>
+          <summary>{{texts_label}}</summary>
+          <label for="title">{{title_label}}</label>
+          <input type="text" id="title" maxlength="100" placeholder="{{title_placeholder}}">
+          <label for="subtitle">{{subtitle_label}}</label>
+          <input type="text" id="subtitle" maxlength="100" placeholder="{{subtitle_placeholder}}">
+        </details>
       </section>
 
-      <button type="button" class="cta" id="build">{{build}}</button>
-      <p class="hint">{{policy_hint}}</p>
+      <div class="build-area" data-step="3">
+        <button type="button" class="cta" id="build">{{build}}</button>
+        <p class="hint">{{policy_hint}}</p>
+      </div>
     </form>
 
-    <div class="preview">
+    <div class="preview" data-step="3">
       <div class="stage" id="stage" aria-live="polite"><span class="hint">{{preview_empty}}</span></div>
       <div class="tabs" id="tabs"></div>
       <div class="status" id="status" aria-live="polite"></div>
       <div class="downloads" id="downloads"></div>
     </div>
+
+    <nav class="wizard-nav" aria-label="{{steps_label}}">
+      <div class="nav-error" id="nav-error" role="alert"></div>
+      <button type="button" class="ghost" id="back"></button>
+      <span id="step-label"></span>
+      <button type="button" class="next" id="next"></button>
+    </nav>
   </main>
 </div>
 
@@ -220,6 +286,13 @@ function colorInputs() {
     `<label class="color"><input type="color" data-key="${key}" value="${value}" aria-label="${esc(label)}">${esc(label)}</label>`).join("");
 }
 
+// Example values are selected on first tap, so typing replaces them.
+function markExample(input) {
+  input.dataset.example = "1";
+  input.addEventListener("focus", () => { if (input.dataset.example) input.select(); });
+  input.addEventListener("input", () => delete input.dataset.example, { once: true });
+}
+
 function addLocation(name = "", link = "") {
   const row = document.createElement("div");
   row.className = "loc";
@@ -228,6 +301,7 @@ function addLocation(name = "", link = "") {
     <button type="button" class="remove" title="${esc(T.remove)}" aria-label="${esc(T.remove)}">✕</button>`;
   row.querySelector(".loc-name").value = name;
   row.querySelector(".loc-link").value = link;
+  if (name) row.querySelectorAll("input").forEach(markExample);
   row.querySelector(".remove").onclick = () => {
     if (document.querySelectorAll(".loc").length > 1) { row.remove(); schedule(); }
   };
@@ -276,29 +350,57 @@ function valid(config) {
   return false;
 }
 
+// ---------------------------------------------------------------- preview
+const mobile = matchMedia("(max-width: 860px)");
+const previews = new Map(); // recent previews, so switching between locations is instant
+let step = 1;
+
+function previewShown() { return !mobile.matches || step === 3; }
+
 function schedule() {
   clearTimeout(timer);
   $("downloads").innerHTML = "";
-  timer = setTimeout(preview, 600);
+  if (previewShown()) timer = setTimeout(preview, 500);
+}
+
+function previewKey(config) {
+  const f = $("logo").files[0];
+  return JSON.stringify([config, previewIndex, f ? [f.name, f.size, f.lastModified] : null]);
+}
+
+function renderTabs(config) {
+  $("tabs").innerHTML = config.locations.length > 1 ? config.locations.map((l, i) =>
+    `<button type="button" class="ghost ${i === previewIndex ? "active" : ""}" data-i="${i}">${esc(l.name)}</button>`).join("") : "";
+  $("tabs").querySelectorAll("button").forEach((b) => (b.onclick = () => {
+    previewIndex = +b.dataset.i;
+    $("tabs").querySelectorAll("button").forEach((x) => x.classList.toggle("active", x === b));
+    preview();
+  }));
+}
+
+function showPreview(data, config) {
+  $("stage").innerHTML = `<img alt="${esc(T.preview_alt)}" src="${data.preview}">`;
+  renderTabs(config);
+  const s = data.scan;
+  $("status").innerHTML = s.ok && s.ok_small !== false
+    ? `<span class="ok">${T.scan_ok}</span>`
+    : `<span class="bad">⚠ ${esc(s.message)}</span>`;
 }
 
 async function preview() {
   const config = readConfig();
   if (!valid(config)) return;
   previewIndex = Math.min(previewIndex, config.locations.length - 1);
+  const key = previewKey(config);
+  if (previews.has(key)) { if (inflight) inflight.abort(); showPreview(previews.get(key), config); return; }
   if (inflight) inflight.abort();
   inflight = new AbortController();
   $("stage").classList.add("loading");
   try {
     const data = await post("/api/preview", formData(config, { index: previewIndex }), inflight.signal);
-    $("stage").innerHTML = `<img alt="${esc(T.preview_alt)}" src="${data.preview}">`;
-    $("tabs").innerHTML = config.locations.length > 1 ? config.locations.map((l, i) =>
-      `<button type="button" class="ghost ${i === previewIndex ? "active" : ""}" data-i="${i}">${esc(l.name)}</button>`).join("") : "";
-    $("tabs").querySelectorAll("button").forEach((b) => (b.onclick = () => { previewIndex = +b.dataset.i; preview(); }));
-    const s = data.scan;
-    $("status").innerHTML = s.ok && s.ok_small !== false
-      ? `<span class="ok">${T.scan_ok}</span>`
-      : `<span class="bad">⚠ ${esc(s.message)}</span>`;
+    previews.set(key, data);
+    if (previews.size > 40) previews.delete(previews.keys().next().value);
+    showPreview(data, config);
   } catch (err) {
     if (err.name !== "AbortError") $("status").innerHTML = `<span class="bad">⚠ ${esc(err.message)}</span>`;
   } finally {
@@ -306,12 +408,11 @@ async function preview() {
   }
 }
 
-const BUILD_LABEL = document.getElementById("build").textContent;
-
 async function buildKit() {
   const config = readConfig();
   if (!valid(config)) return;
-  const btn = $("build");
+  const btn = mobile.matches ? $("next") : $("build");
+  const label = btn.textContent;
   btn.disabled = true; btn.textContent = T.generating;
   try {
     const data = await post("/api/build", formData(config));
@@ -319,15 +420,16 @@ async function buildKit() {
     if (data.ok && !data.warnings.length) lines.push(`<div class="ok">${T.kit_ok}</div>`);
     lines.push(`<div class="hint">${T.expires.replace("{n}", Math.round(data.expires_in / 60))}</div>`);
     $("status").innerHTML = lines.join("");
-    const links = [`<a class="zip" href="${data.zip}">${T.zip}</a>`];
+    const files = [];
     for (const [kind, urls] of Object.entries(data.files))
-      urls.forEach((u, i) => links.push(`<a href="${u}" download>${T.labels[kind] || kind}${urls.length > 1 && config.locations[i] ? " · " + esc(config.locations[i].name) : ""}</a>`));
-    $("downloads").innerHTML = links.join("");
+      urls.forEach((u, i) => files.push(`<a href="${u}" download>${T.labels[kind] || kind}${urls.length > 1 && config.locations[i] ? " · " + esc(config.locations[i].name) : ""}</a>`));
+    $("downloads").innerHTML = `<a class="zip" href="${data.zip}">${T.zip}</a>` +
+      `<details ${mobile.matches ? "" : "open"}><summary>${esc(T.files_more)} (${files.length})</summary><div>${files.join("")}</div></details>`;
     $("downloads").scrollIntoView({ behavior: "smooth", block: "nearest" });
   } catch (err) {
     $("status").innerHTML = `<span class="bad">⚠ ${esc(err.message)}</span>`;
   } finally {
-    btn.disabled = false; btn.textContent = BUILD_LABEL;
+    btn.disabled = false; btn.textContent = label;
   }
 }
 
@@ -375,9 +477,42 @@ async function paletteFromLogo() {
   }
 }
 
+// ---------------------------------------------------------------- phone wizard
+function navError(message) {
+  $("nav-error").textContent = message || "";
+  $("nav-error").classList.toggle("show", !!message);
+}
+
+function showStep(n, scroll = true) {
+  step = n;
+  $("tool").dataset.step = n;
+  navError("");
+  $("step-label").textContent = `${n}/3`;
+  $("back").textContent = T.back;
+  $("back").style.visibility = n > 1 ? "visible" : "hidden";
+  $("next").textContent = n < 3 ? `${T.next}: ${T.wizard_steps[n]}` : T.build_short;
+  document.querySelectorAll(".progress span").forEach((el, i) => el.classList.toggle("done", i < n));
+  if (mobile.matches && scroll) $("tool").scrollIntoView({ behavior: "smooth", block: "start" });
+  if (n === 3) preview();
+}
+
+function nextStep() {
+  const config = readConfig();
+  if (step === 1) {
+    if (!config.brand_name) { navError(T.need_brand_only); $("brand").focus(); return; }
+    showStep(2);
+  } else if (step === 2) {
+    if (!config.locations.length) { navError(T.need_location); return; }
+    showStep(3);
+  } else {
+    buildKit();
+  }
+}
+
 async function init() {
   colorInputs();
   T.locations.forEach(([n, l]) => addLocation(n, l));
+  markExample($("brand"));
   try {
     const fonts = await (await fetch("/api/fonts")).json();
     $("font").innerHTML = fonts.map((f) => `<option>${esc(f)}</option>`).join("");
@@ -389,7 +524,13 @@ async function init() {
   $("form").addEventListener("change", schedule);
   $("add").onclick = () => addLocation();
   $("build").onclick = buildKit;
-  preview();
+  $("next").onclick = nextStep;
+  $("back").onclick = () => showStep(Math.max(1, step - 1));
+  const foldOptions = () => document.querySelectorAll("details.more").forEach((d) => (d.open = !mobile.matches));
+  mobile.addEventListener("change", () => { foldOptions(); showStep(step, false); if (!mobile.matches) preview(); });
+  foldOptions();
+  showStep(1, false);
+  if (!mobile.matches) preview();
 }
 init();
 </script>
