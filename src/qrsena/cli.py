@@ -1,4 +1,4 @@
-"""Command line: qrsena build | qr | link | ui | mcp | fonts."""
+"""Command line: qrsena build | qr | link | palette | ui | mcp | fonts."""
 
 from __future__ import annotations
 
@@ -28,6 +28,13 @@ def _cmd_build(args: argparse.Namespace) -> int:
         for warning in result.warnings:
             print(f"! {warning}", file=sys.stderr)
     return 0 if result.ok else 1
+
+
+def _cmd_palette(args: argparse.Namespace) -> int:
+    from .palette import suggest
+
+    print(json.dumps(suggest(args.logo), indent=2))
+    return 0
 
 
 def _cmd_qr(args: argparse.Namespace) -> int:
@@ -74,6 +81,10 @@ def main(argv: list[str] | None = None) -> int:
 
     p = sub.add_parser("mcp", help="Run the MCP server on stdio (for AI agents)")
     p.set_defaults(func=lambda a: _run_mcp())
+
+    p = sub.add_parser("palette", help="Suggest flyer colors from a logo (prints JSON for the config)")
+    p.add_argument("logo")
+    p.set_defaults(func=_cmd_palette)
 
     p = sub.add_parser("fonts", help="List fonts available for the flyers")
     p.set_defaults(func=lambda a: print("\n".join(available_fonts())) or 0)

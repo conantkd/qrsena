@@ -108,9 +108,52 @@ def test_rate_limiter():
     assert limiter.allow("5.6.7.8", "build", 3)
 
 
+def test_public_mode_only_accepts_google_links(monkeypatch):
+    import qrsena.web.app as web
+
+    monkeypatch.setattr(web, "PUBLIC", True)
+    monkeypatch.setattr(web, "_limiter", web.RateLimiter())
+    client = TestClient(app)
+    config = {"brand_name": "X", "locations": [{"name": "Shop", "link": "https://evil.example/login"}]}
+    response = client.post("/api/preview", data={"config": json.dumps(config), "lang": "en"})
+    assert response.status_code == 422
+    assert "only lead to Google" in response.json()["detail"]
+    config["locations"][0]["link"] = "ChIJN1t_tDeuEmsRUsoyG83frY4"
+    assert client.post("/api/preview", data={"config": json.dumps(config)}).status_code == 200
+
+
 def test_landing_page():
     client = TestClient(app)
     html = client.get("/").text
     assert "No afiliado a Google" in html and "{{" not in html
+    english = client.get("/en/").text
+    assert 'lang="en"' in english and "Not affiliated with Google" in english and "{{" not in english
     assert client.get("/robots.txt").status_code == 200
     assert client.get("/healthz").text == "ok"
+
+
+def test_palette_from_logo_keeps_qr_scannable():
+    from PIL import Image, ImageDraw
+
+    from qrsena.palette import PRESETS, contrast, palette_from_logo
+
+    link = review_link("ChIJN1t_tDeuEmsRUsoyG83frY4")
+    for color in [(255, 221, 51), (30, 90, 200), (180, 220, 240), (10, 10, 10)]:
+        logo = Image.new("RGBA", (200, 200), (255, 255, 255, 0))
+        ImageDraw.Draw(logo).ellipse((20, 20, 180, 180), fill=color)
+        palette = palette_from_logo(logo)
+        assert contrast(palette.text_dark, palette.background) >= 4.5
+        report = check_scan(make_qr(link, None, palette.primary, palette.secondary), link, palette.background)
+        assert report.ok and report.ok_small, (color, palette)
+    for palette in PRESETS.values():
+        assert check_scan(make_qr(link, None, palette.primary, palette.secondary), link, palette.background).ok
+
+
+def test_web_palette_endpoint():
+    client = TestClient(app)
+    logo = (EXAMPLE.parent / "cafe-la-arepa-logo.png").read_bytes()
+    response = client.post("/api/palette", files={"logo": ("logo.png", logo, "image/png")})
+    assert response.status_code == 200, response.text
+    data = response.json()
+    assert set(data["palette"]) >= {"primary", "secondary", "background"}
+    assert data["logo_colors"]

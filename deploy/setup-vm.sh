@@ -9,7 +9,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 
 echo "==> Security updates"
 sudo apt-get update
-sudo apt-get install -y ca-certificates curl ufw unattended-upgrades
+sudo apt-get install -y ca-certificates curl jq ufw unattended-upgrades
 sudo dpkg-reconfigure -f noninteractive unattended-upgrades
 
 echo "==> Docker (official repository)"
@@ -33,9 +33,11 @@ sudo ufw --force enable
 
 echo "==> App files in $APP_DIR"
 sudo mkdir -p "$APP_DIR"
-sudo cp "$HERE/docker-compose.yml" "$HERE/Caddyfile" "$APP_DIR/"
+sudo cp "$HERE/docker-compose.yml" "$HERE/Caddyfile" "$HERE/abuse-report.sh" "$HERE/block-ip.sh" "$APP_DIR/"
+[ -f "$APP_DIR/blocklist.caddy" ] || sudo cp "$HERE/blocklist.caddy" "$APP_DIR/"
 [ -f "$APP_DIR/.env" ] || sudo cp "$HERE/.env.example" "$APP_DIR/.env"
 sudo chown -R "$USER": "$APP_DIR"
+chmod +x "$APP_DIR"/*.sh
 
 echo "==> Start"
 cd "$APP_DIR"

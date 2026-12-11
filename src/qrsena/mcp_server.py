@@ -6,6 +6,7 @@ Run with ``qrsena-mcp`` (stdio). See the README for client configuration.
 from __future__ import annotations
 
 import io
+from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
@@ -18,6 +19,8 @@ from .builder import FORMATS, build, slugify
 from .config import BrandConfig
 from .fonts import available_fonts
 from .links import resolve_link
+from .palette import PRESETS
+from .palette import suggest as _suggest_palette
 from .links import review_link as _review_link
 from .qr import make_qr as _make_qr
 from .validate import check_scan
@@ -32,6 +35,7 @@ mcp = MCPServer(
         "QRseña builds styled QR codes and print-ready PDF flyers that ask customers for Google reviews. "
         "Typical flow: get each location's review link (a g.page/r/.../review link from Google Business Profile, "
         "or a Place ID passed to review_link), then call build_flyers, then preview_flyer to show the result. "
+        "If the user has a logo but no brand colors, call suggest_palette and pass its palette to build_flyers. "
         "Every QR is decoded after styling; report any warning to the user before they print. "
         "Never write flyer text that offers rewards for reviews or asks only satisfied customers: "
         "Google's policies forbid both."
@@ -141,6 +145,23 @@ def preview_flyer(pdf_path: str, page: int = 1) -> Image:
     buf = io.BytesIO()
     pil.convert("RGB").save(buf, format="PNG")
     return Image(data=buf.getvalue(), format="png")
+
+
+@mcp.tool()
+def suggest_palette(logo_path: str) -> dict[str, Any]:
+    """Suggest flyer colors from a logo: its dominant colors, turned into a full palette.
+
+    The palette keeps the logo's hues but is darkened where needed so the QR code
+    still scans and the text stays readable. Pass ``palette`` to build_flyers as is.
+    Also returns ``logo_colors`` (the colors found, with their share of the logo).
+    """
+    return _suggest_palette(Path(logo_path).expanduser())
+
+
+@mcp.tool()
+def list_palettes() -> dict[str, dict[str, str]]:
+    """Ready-made palettes (cafe, forest, ocean, wine, charcoal) to pass to build_flyers."""
+    return {name: asdict(palette) for name, palette in PRESETS.items()}
 
 
 @mcp.tool()

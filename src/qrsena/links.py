@@ -48,3 +48,20 @@ def describe_link(url: str) -> str:
     if "google." in host and "/maps" in parsed.path:
         return "google_maps"
     return "other"
+
+
+_GOOGLE_HOST_RE = re.compile(r"^(?:[a-z0-9-]+\.)*google\.(?:[a-z]{2,3}|co\.[a-z]{2}|com\.[a-z]{2})$")
+_GOOGLE_SHORT_HOSTS = {"g.page", "maps.app.goo.gl", "g.co"}
+
+
+def is_google_link(url: str) -> bool:
+    """True if the URL points at a Google domain (g.page, maps.app.goo.gl, *.google.<tld>).
+
+    The public web app only accepts these, so it cannot be used to make QR codes
+    that lead to phishing or other unrelated sites.
+    """
+    parsed = urlparse(url.strip())
+    if parsed.scheme not in {"http", "https"} or parsed.username or parsed.password or parsed.port:
+        return False
+    host = (parsed.hostname or "").lower()
+    return host in _GOOGLE_SHORT_HOSTS or bool(_GOOGLE_HOST_RE.match(host))

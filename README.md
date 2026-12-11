@@ -41,7 +41,7 @@ Or with pip: `pip install qrsena`. To try it without installing: `uvx qrsena ui`
 qrsena ui
 ```
 
-Opens `http://127.0.0.1:8000`: fill in the business name, upload the logo, add locations, pick colors and watch the flyer update. Download everything as a `.zip`.
+Opens `http://127.0.0.1:8000` (Spanish, or English at `/en/`): fill in the business name, upload the logo, add locations and watch the flyer update. Colors are suggested from the logo, or pick a ready-made palette and fine-tune each color. Download everything as a `.zip`.
 
 ## 2. Command line
 
@@ -64,6 +64,7 @@ Describe the brand in a JSON file (see [`examples/cafe-la-arepa.json`](examples/
 qrsena build examples/cafe-la-arepa.json -o output/
 qrsena qr "https://g.page/r/XXXX/review" --logo logo.png -o qr.png   # a single QR
 qrsena link ChIJN1t_tDeuEmsRUsoyG83frY4                              # Place ID -> review link
+qrsena palette logo.png                                              # suggest colors from a logo
 qrsena fonts                                                         # fonts you can use
 ```
 
@@ -105,6 +106,8 @@ Tools it exposes:
 | `review_link` | Turns a Google Place ID into a direct review link |
 | `check_qr` | Decodes an existing QR image and confirms where it points |
 | `preview_flyer` | Renders a page of a generated PDF so the agent can show you the design |
+| `suggest_palette` | Suggests flyer colors from a logo, adjusted so the QR still scans |
+| `list_palettes` | Ready-made palettes (cafe, forest, ocean, wine, charcoal) |
 | `list_fonts` | Fonts available on this machine |
 
 Files are written to `~/QRsena/<brand>` unless the agent passes `out_dir`.

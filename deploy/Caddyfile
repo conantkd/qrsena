@@ -3,6 +3,16 @@
 }
 
 {$DOMAIN} {
+	# Access log (IP, time, path, status; never request bodies). Docker rotates it.
+	log {
+		output stdout
+		format json
+	}
+
+	# IPs blocked with ./block-ip.sh
+	import blocklist.caddy
+	respond @blocked "Blocked" 403
+
 	encode zstd gzip
 
 	request_body {

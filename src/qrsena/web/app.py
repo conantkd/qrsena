@@ -10,6 +10,7 @@ from __future__ import annotations
 import base64
 import io
 import json
+import logging
 import os
 import re
 import shutil
@@ -19,12 +20,20 @@ import time
 import uuid
 import zipfile
 from collections import defaultdict, deque
+from dataclasses import asdict
 from pathlib import Path
 
 import pypdfium2
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, Response, StreamingResponse
+from fastapi.responses import (
+    FileResponse,
+    HTMLResponse,
+    PlainTextResponse,
+    RedirectResponse,
+    Response,
+    StreamingResponse,
+)
 from PIL import Image, UnidentifiedImageError
 
 from .. import __version__
@@ -32,9 +41,11 @@ from ..builder import build
 from ..config import BrandConfig
 from ..fonts import available_fonts, register_font
 from ..layouts import build_a5_posters
-from ..links import resolve_link
+from ..links import is_google_link, resolve_link
+from ..palette import PRESETS, suggest
 from ..qr import make_qr
 from ..validate import check_scan
+from . import i18n
 
 
 def _env_int(name: str, default: int) -> int:
@@ -52,6 +63,7 @@ MAX_LOCATIONS = _env_int("QRSENA_MAX_LOCATIONS", 20)
 MAX_LOGO_PIXELS = 25_000_000
 PREVIEWS_PER_MINUTE = _env_int("QRSENA_PREVIEWS_PER_MINUTE", 40)
 BUILDS_PER_MINUTE = _env_int("QRSENA_BUILDS_PER_MINUTE", 6)
+PALETTES_PER_MINUTE = _env_int("QRSENA_PALETTES_PER_MINUTE", 20)
 # Rendering is CPU-bound: cap how many run at once so one visitor cannot starve the rest.
 _WORK_SLOTS = threading.BoundedSemaphore(_env_int("QRSENA_MAX_CONCURRENT", 2))
 
@@ -59,6 +71,13 @@ STATIC = Path(__file__).parent / "static"
 JOBS = Path(tempfile.gettempdir()) / "qrsena-jobs"
 _JOB_RE = re.compile(r"^[0-9a-f]{32}$")
 _LOGO_FORMATS = {"PNG", "JPEG", "WEBP"}
+
+log = logging.getLogger("qrsena.web")
+if not log.handlers:
+    _handler = logging.StreamHandler()
+    _handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
+    log.addHandler(_handler)
+    log.setLevel(logging.INFO)
 
 app = FastAPI(title="QRseña", docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -90,12 +109,19 @@ class RateLimiter:
 _limiter = RateLimiter()
 
 
-def _limit(request: Request, bucket: str, limit: int) -> None:
-    if not PUBLIC:
-        return
-    client = request.client.host if request.client else "unknown"
-    if not _limiter.allow(client, bucket, limit):
-        raise HTTPException(429, "Demasiadas solicitudes. Espera un minuto e inténtalo de nuevo.")
+def _client(request: Request) -> str:
+    return request.client.host if request.client else "unknown"
+
+
+def _reject(request: Request, status: int, reason: str, message: str) -> HTTPException:
+    """Log a refused request (one line, no content) and build the error to raise."""
+    log.warning("rejected ip=%s path=%s status=%s reason=%s", _client(request), request.url.path, status, reason)
+    return HTTPException(status, message)
+
+
+def _limit(request: Request, bucket: str, limit: int, lang: str) -> None:
+    if PUBLIC and not _limiter.allow(_client(request), bucket, limit):
+        raise _reject(request, 429, f"rate_limit_{bucket}", i18n.error(lang, "rate_limited"))
 
 
 # ---------------------------------------------------------------- helpers
@@ -113,37 +139,48 @@ def _job_dir(job_id: str) -> Path:
         raise HTTPException(404)
     path = JOBS / job_id
     if not path.is_dir() or path.stat().st_mtime < time.time() - JOB_TTL_SECONDS:
-        raise HTTPException(404, "Este kit ya expiró. Genéralo de nuevo.")
+        raise HTTPException(404, i18n.error("es", "expired") + " / " + i18n.error("en", "expired"))
     return path
 
 
-def _parse_config(raw: str) -> dict:
+def _parse_config(request: Request, raw: str, lang: str) -> dict:
     if len(raw) > 50_000:
-        raise HTTPException(413, "La configuración es demasiado grande.")
+        raise _reject(request, 413, "config_too_big", i18n.error(lang, "config_too_big"))
     try:
         data = json.loads(raw)
-    except json.JSONDecodeError as exc:
-        raise HTTPException(422, "Configuración inválida.") from exc
-    if not isinstance(data, dict):
-        raise HTTPException(422, "Configuración inválida.")
+    except json.JSONDecodeError:
+        data = None
+    if not isinstance(data, dict) or not isinstance(data.get("locations", []), list):
+        raise _reject(request, 422, "config_invalid", i18n.error(lang, "config_invalid"))
     if len(data.get("locations") or []) > MAX_LOCATIONS:
-        raise HTTPException(422, f"Máximo {MAX_LOCATIONS} sedes por kit.")
+        raise _reject(request, 422, "too_many_locations", i18n.error(lang, "max_locations", n=MAX_LOCATIONS))
+    if PUBLIC:
+        for loc in data.get("locations") or []:
+            if not isinstance(loc, dict) or not isinstance(loc.get("link"), str):
+                continue
+            try:
+                link = resolve_link(loc["link"])
+            except ValueError:
+                continue  # reported later with the engine's own message
+            if not is_google_link(link):
+                name = str(loc.get("name", ""))[:100]
+                raise _reject(request, 422, "not_google_link", i18n.error(lang, "not_google", name=name))
     return data
 
 
-async def _read_logo(logo: UploadFile | None, dest_dir: Path | None) -> Path | None:
+async def _read_logo(request: Request, logo: UploadFile | None, dest_dir: Path | None, lang: str) -> Path | None:
     """Validate the uploaded logo and save it as PNG. Returns its path, or None."""
     if logo is None or not logo.filename:
         return None
     data = await logo.read(MAX_LOGO_BYTES + 1)
     if len(data) > MAX_LOGO_BYTES:
-        raise HTTPException(413, f"El logo pesa más de {MAX_LOGO_BYTES // (1024 * 1024)} MB.")
+        raise _reject(request, 413, "logo_too_big", i18n.error(lang, "logo_too_big", n=MAX_LOGO_BYTES // (1024 * 1024)))
     try:
         with Image.open(io.BytesIO(data)) as probe:
             if probe.format not in _LOGO_FORMATS:
-                raise HTTPException(422, "El logo debe ser PNG, JPG o WEBP.")
+                raise _reject(request, 422, f"logo_format_{probe.format}", i18n.error(lang, "logo_format"))
             if probe.width * probe.height > MAX_LOGO_PIXELS:
-                raise HTTPException(422, "El logo tiene demasiados píxeles. Usa una imagen más pequeña.")
+                raise _reject(request, 422, "logo_pixels", i18n.error(lang, "logo_pixels"))
             probe.verify()
         with Image.open(io.BytesIO(data)) as img:
             img.load()
@@ -152,7 +189,7 @@ async def _read_logo(logo: UploadFile | None, dest_dir: Path | None) -> Path | N
             img.convert("RGBA").save(target, format="PNG")
             return target
     except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as exc:
-        raise HTTPException(422, "No se pudo leer el logo. Prueba con otro archivo PNG o JPG.") from exc
+        raise _reject(request, 422, "logo_unreadable", i18n.error(lang, "logo_unreadable")) from exc
 
 
 def _to_config(data: dict, logo_path: Path | None) -> BrandConfig:
@@ -192,7 +229,8 @@ def _render_preview(config: BrandConfig, index: int) -> dict:
 
 def _run_limited(func, *args):
     if not _WORK_SLOTS.acquire(timeout=20):
-        raise HTTPException(503, "El servidor está ocupado. Inténtalo en unos segundos.")
+        log.warning("busy: all render slots taken for 20 s")
+        raise HTTPException(503, i18n.error("es", "busy") + " / " + i18n.error("en", "busy"))
     try:
         return func(*args)
     finally:
@@ -200,10 +238,43 @@ def _run_limited(func, *args):
 
 
 # ---------------------------------------------------------------- pages
+_TEMPLATE = (STATIC / "index.html").read_text(encoding="utf-8")
+_PLACEHOLDER = re.compile(r"\{\{(\w+)\}\}")
+
+
+def _render_page(lang: str) -> str:
+    texts = dict(i18n.PAGE[lang])
+    for key in ("terms", "footer_left"):
+        texts[key] = texts[key].format(email=i18n.CONTACT_EMAIL, version=__version__)
+    texts.update(
+        BASE_URL=BASE_URL,
+        VERSION=__version__,
+        SCRIPT=json.dumps(
+            {**i18n.SCRIPT[lang], "presets": {k: asdict(v) for k, v in PRESETS.items()}}, ensure_ascii=False
+        ).replace("</", "<\\/"),
+        other_lang="en" if lang == "es" else "es",
+        sel_es=" selected" if lang == "es" else "",
+        sel_en=" selected" if lang == "en" else "",
+    )
+    return _PLACEHOLDER.sub(lambda m: texts.get(m.group(1), m.group(0)), _TEMPLATE)
+
+
+_PAGES = {lang: _render_page(lang) for lang in i18n.LANGUAGES}
+
+
 @app.get("/", response_class=HTMLResponse)
 def index() -> str:
-    html = (STATIC / "index.html").read_text(encoding="utf-8")
-    return html.replace("{{BASE_URL}}", BASE_URL or "").replace("{{VERSION}}", __version__)
+    return _PAGES["es"]
+
+
+@app.get("/en/", response_class=HTMLResponse)
+def index_en() -> str:
+    return _PAGES["en"]
+
+
+@app.get("/en", include_in_schema=False)
+def index_en_redirect() -> RedirectResponse:
+    return RedirectResponse("/en/", status_code=308)
 
 
 @app.get("/favicon.png")
@@ -218,7 +289,7 @@ def og_image() -> FileResponse:
 
 @app.get("/robots.txt", response_class=PlainTextResponse)
 def robots() -> str:
-    lines = ["User-agent: *", "Allow: /$", "Disallow: /api/", "Disallow: /files/", "Disallow: /zip/"]
+    lines = ["User-agent: *", "Disallow: /api/", "Disallow: /files/", "Disallow: /zip/"]
     if BASE_URL:
         lines.append(f"Sitemap: {BASE_URL}/sitemap.xml")
     return "\n".join(lines) + "\n"
@@ -231,7 +302,7 @@ def sitemap() -> Response:
     xml = (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
-        f"<url><loc>{BASE_URL}/</loc></url></urlset>\n"
+        f"<url><loc>{BASE_URL}/</loc></url><url><loc>{BASE_URL}/en/</loc></url></urlset>\n"
     )
     return Response(xml, media_type="application/xml")
 
@@ -249,12 +320,17 @@ def fonts() -> list[str]:
 
 @app.post("/api/preview")
 async def preview(
-    request: Request, config: str = Form(...), logo: UploadFile | None = File(None), index: int = Form(0)
+    request: Request,
+    config: str = Form(...),
+    logo: UploadFile | None = File(None),
+    index: int = Form(0),
+    lang: str = Form("es"),
 ) -> dict:
     """One flyer page, rendered in memory. Nothing is written to disk except a transient logo copy."""
-    _limit(request, "preview", PREVIEWS_PER_MINUTE)
-    data = _parse_config(config)
-    logo_path = await _read_logo(logo, None)
+    lang = i18n.pick(lang)
+    _limit(request, "preview", PREVIEWS_PER_MINUTE, lang)
+    data = _parse_config(request, config, lang)
+    logo_path = await _read_logo(request, logo, None, lang)
     try:
         brand = _to_config(data, logo_path)
         index = min(max(index, 0), len(brand.locations) - 1)
@@ -264,17 +340,34 @@ async def preview(
             shutil.rmtree(logo_path.parent, ignore_errors=True)
 
 
+@app.post("/api/palette")
+async def palette(request: Request, logo: UploadFile = File(...), lang: str = Form("es")) -> dict:
+    """Suggest flyer colors from the uploaded logo. The logo is deleted right after."""
+    lang = i18n.pick(lang)
+    _limit(request, "palette", PALETTES_PER_MINUTE, lang)
+    logo_path = await _read_logo(request, logo, None, lang)
+    if logo_path is None:
+        raise _reject(request, 422, "logo_missing", i18n.error(lang, "logo_unreadable"))
+    try:
+        return await run_in_threadpool(suggest, logo_path)
+    finally:
+        shutil.rmtree(logo_path.parent, ignore_errors=True)
+
+
 @app.post("/api/build")
-async def build_kit(request: Request, config: str = Form(...), logo: UploadFile | None = File(None)) -> dict:
+async def build_kit(
+    request: Request, config: str = Form(...), logo: UploadFile | None = File(None), lang: str = Form("es")
+) -> dict:
     """Build the full kit. Files are kept for QRSENA_JOB_TTL seconds, then deleted."""
-    _limit(request, "build", BUILDS_PER_MINUTE)
+    lang = i18n.pick(lang)
+    _limit(request, "build", BUILDS_PER_MINUTE, lang)
     await run_in_threadpool(_clean_old_jobs)
-    data = _parse_config(config)
+    data = _parse_config(request, config, lang)
     job_id = uuid.uuid4().hex
     job = JOBS / job_id
     job.mkdir(parents=True)
     try:
-        logo_path = await _read_logo(logo, job)
+        logo_path = await _read_logo(request, logo, job, lang)
         brand = _to_config(data, logo_path)
         result = await run_in_threadpool(_run_limited, build, brand, job / "out")
     except HTTPException:
