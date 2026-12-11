@@ -1,5 +1,7 @@
 # ⭐ QRseña
 
+<!-- mcp-name: io.github.conantkd/qrsena -->
+
 [![Tests](https://github.com/conantkd/qrsena/actions/workflows/tests.yml/badge.svg)](https://github.com/conantkd/qrsena/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-F2B32C.svg)](LICENSE)
 [![MCP server](https://img.shields.io/badge/MCP-server-D97830.svg)](#3-mcp-server-for-ai-agents)

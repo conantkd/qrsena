@@ -6,7 +6,7 @@ from .links import resolve_link, review_link
 from .qr import make_qr
 from .validate import check_scan
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 __all__ = [
     "BrandConfig",

@@ -1,6 +1,6 @@
 {
   "name": "qrsena",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Styled QR codes and print-ready flyers that ask customers for Google reviews: a skill plus an MCP server that builds A4/A5 PDFs, PNG and SVG QR codes and checks that every QR scans.",
   "author": {
     "name": "Luis Miguel Chaves",
