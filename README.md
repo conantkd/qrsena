@@ -4,6 +4,7 @@
 
 [![Tests](https://github.com/conantkd/qrsena/actions/workflows/tests.yml/badge.svg)](https://github.com/conantkd/qrsena/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-F2B32C.svg)](LICENSE)
+[![PyPI](https://img.shields.io/pypi/v/qrsena?color=F2B32C)](https://pypi.org/project/qrsena/)
 [![MCP server](https://img.shields.io/badge/MCP-server-D97830.svg)](#3-mcp-server-for-ai-agents)
 
 **Styled QR codes and print-ready flyers that ask customers for Google reviews.**
@@ -29,10 +30,10 @@ Use it from a local web app with live preview, the command line, a Claude skill,
 Requires Python 3.12+. With [uv](https://docs.astral.sh/uv/):
 
 ```bash
-uv tool install git+https://github.com/conantkd/qrsena
+uv tool install qrsena
 ```
 
-Or with pip: `pip install git+https://github.com/conantkd/qrsena`
+Or with pip: `pip install qrsena`. To try it without installing: `uvx qrsena ui`.
 
 ## 1. Local web app
 
@@ -81,7 +82,7 @@ A location's `link` can be the **"Ask for reviews"** link from your Google Busin
   "mcpServers": {
     "qrsena": {
       "command": "uvx",
-      "args": ["--from", "git+https://github.com/conantkd/qrsena", "qrsena-mcp"]
+      "args": ["qrsena", "mcp"]
     }
   }
 }
@@ -90,8 +91,10 @@ A location's `link` can be the **"Ask for reviews"** link from your Google Busin
 **Claude Code:**
 
 ```bash
-claude mcp add qrsena -- uvx --from git+https://github.com/conantkd/qrsena qrsena-mcp
+claude mcp add qrsena -- uvx qrsena mcp
 ```
+
+It is also listed in the [official MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.conantkd/qrsena`.
 
 Tools it exposes:
 
