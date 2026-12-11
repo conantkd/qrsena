@@ -3,106 +3,198 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>QRseña</title>
+<title>QRseña · Generador gratis de QR y volantes para pedir reseñas en Google</title>
+<meta name="description" content="Crea gratis códigos QR con tu logo y volantes listos para imprimir que invitan a tus clientes a dejar una reseña en Google. Varias sedes, tus colores, PDF A4 y A5. Open source.">
+<link rel="canonical" href="{{BASE_URL}}/">
+<link rel="icon" type="image/png" href="/favicon.png">
+<meta name="theme-color" content="#171B20">
+<meta property="og:type" content="website">
+<meta property="og:title" content="QRseña · QR y volantes para pedir reseñas en Google">
+<meta property="og:description" content="QR con tu logo y volantes listos para imprimir, gratis y open source.">
+<meta property="og:url" content="{{BASE_URL}}/">
+<meta property="og:image" content="{{BASE_URL}}/og-image.png">
+<meta property="og:locale" content="es_ES">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"QRseña","url":"{{BASE_URL}}/",
+ "applicationCategory":"BusinessApplication","operatingSystem":"Any","inLanguage":"es",
+ "offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},
+ "softwareVersion":"{{VERSION}}","license":"https://opensource.org/licenses/MIT",
+ "author":{"@type":"Organization","name":"ArepaBytes","url":"https://arepabytes.tech/"}}
+</script>
 <style>
   :root {
     --ink: #171B20; --muted: #5B6470; --line: #E5E1D8; --paper: #FFFBF5;
     --gold: #F2B32C; --orange: #D97830; --bad: #B42318; --good: #157F3C;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--paper); }
-  header { display: flex; align-items: baseline; gap: 12px; padding: 18px 28px; border-bottom: 1px solid var(--line); }
-  header h1 { margin: 0; font-size: 22px; }
-  header span { color: var(--muted); }
-  main { display: grid; grid-template-columns: minmax(340px, 440px) 1fr; gap: 28px; padding: 24px 28px; }
-  @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
-  section { margin-bottom: 22px; }
-  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 10px; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--paper); }
+  a { color: var(--orange); }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 0 28px; }
+  header.top { background: var(--ink); color: #fff; }
+  header.top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 14px; padding-bottom: 14px; }
+  .logo { font-weight: 800; font-size: 20px; letter-spacing: .01em; }
+  .logo span { color: var(--gold); }
+  header.top nav a { color: #fff; opacity: .85; text-decoration: none; margin-left: 18px; font-size: 14px; }
+  header.top nav a:hover { opacity: 1; }
+  .hero { padding: 34px 0 8px; }
+  .hero h1 { font-size: clamp(26px, 3.4vw, 40px); line-height: 1.15; margin: 0 0 10px; max-width: 820px; }
+  .hero h1 em { font-style: normal; color: var(--orange); }
+  .hero p { color: var(--muted); font-size: 17px; margin: 0; max-width: 760px; }
+  .badges { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .badges span { background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; font-size: 13px; }
+  main.tool { display: grid; grid-template-columns: minmax(330px, 430px) 1fr; gap: 28px; padding: 24px 0 40px; }
+  @media (max-width: 860px) { main.tool { grid-template-columns: 1fr; } header.top nav { display: none; } }
+  section.block { margin-bottom: 22px; }
+  h2.label { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 10px; }
   label { display: block; font-weight: 600; font-size: 13px; margin: 10px 0 4px; }
   input[type=text], select { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font: inherit; }
   input:focus, select:focus { outline: 2px solid var(--gold); border-color: transparent; }
   .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .colors { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
-  .color { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+  .color { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; margin: 0; }
   .color input { width: 34px; height: 30px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: none; cursor: pointer; }
   .loc { display: grid; grid-template-columns: 1fr 1.6fr auto; gap: 6px; margin-bottom: 6px; }
   button { font: inherit; border: 0; border-radius: 8px; padding: 8px 14px; cursor: pointer; }
+  button:disabled { opacity: .55; cursor: wait; }
   .ghost { background: transparent; border: 1px solid var(--line); }
   .remove { background: transparent; color: var(--muted); padding: 8px; }
-  .primary { background: var(--ink); color: #fff; }
+  .cta { background: var(--orange); color: #fff; font-weight: 700; padding: 12px 20px; font-size: 16px; width: 100%; }
   .hint { color: var(--muted); font-size: 12.5px; margin-top: 4px; }
   .preview { position: sticky; top: 16px; align-self: start; }
   .stage { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 16px; min-height: 420px; display: grid; place-items: center; position: relative; }
-  .stage img { max-width: 100%; max-height: 72vh; box-shadow: 0 4px 24px rgba(23,27,32,.12); }
-  .stage.loading::after { content: "Generando…"; position: absolute; top: 12px; right: 14px; color: var(--muted); font-size: 13px; }
+  .stage img { max-width: 100%; max-height: 70vh; box-shadow: 0 4px 24px rgba(23,27,32,.12); }
+  .stage.loading::after { content: "Actualizando…"; position: absolute; top: 12px; right: 14px; color: var(--muted); font-size: 13px; }
   .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 12px 0; }
-  .tabs button.active { background: var(--gold); }
+  .tabs button.active { background: var(--gold); border-color: var(--gold); }
   .status { margin: 10px 0; font-size: 14px; }
-  .status .ok { color: var(--good); } .status .bad { color: var(--bad); }
-  .downloads { display: flex; flex-wrap: wrap; gap: 8px; }
+  .ok { color: var(--good); } .bad { color: var(--bad); }
+  .downloads { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
   .downloads a { text-decoration: none; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 7px 12px; background: #fff; }
-  .downloads a.zip { background: var(--orange); color: #fff; border-color: var(--orange); }
-  footer { padding: 16px 28px; color: var(--muted); font-size: 13px; }
-  footer a { color: var(--orange); }
+  .downloads a.zip { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .info { background: #fff; border-top: 1px solid var(--line); padding: 40px 0; }
+  .info h2 { font-size: 24px; margin: 0 0 18px; }
+  .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px; margin-bottom: 36px; }
+  .steps div { border: 1px solid var(--line); border-radius: 12px; padding: 16px; background: var(--paper); }
+  .steps b { display: block; color: var(--orange); font-size: 13px; text-transform: uppercase; letter-spacing: .06em; }
+  details { border-bottom: 1px solid var(--line); padding: 12px 0; }
+  summary { font-weight: 600; cursor: pointer; }
+  details p { color: var(--muted); margin: 8px 0 0; }
+  .devs { margin-top: 36px; padding: 20px; border-radius: 12px; background: var(--ink); color: #fff; }
+  .devs code { background: rgba(255,255,255,.12); padding: 2px 6px; border-radius: 4px; }
+  .devs a { color: var(--gold); }
+  footer { background: var(--ink); color: #c9ced6; font-size: 13px; }
+  footer .wrap { padding-top: 22px; padding-bottom: 22px; display: flex; flex-wrap: wrap; gap: 10px 24px; justify-content: space-between; }
+  footer a { color: var(--gold); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 </style>
 </head>
 <body>
-<header>
-  <h1>⭐ QRseña</h1>
-  <span>Volantes con QR para pedir reseñas en Google</span>
+<header class="top">
+  <div class="wrap">
+    <div class="logo">⭐ QR<span>seña</span></div>
+    <nav>
+      <a href="#como-funciona">Cómo funciona</a>
+      <a href="#preguntas">Preguntas</a>
+      <a href="https://github.com/conantkd/qrsena" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+  </div>
 </header>
 
-<main>
-  <form id="form" autocomplete="off">
-    <section>
-      <h2>Marca</h2>
-      <label for="brand">Nombre del negocio</label>
-      <input type="text" id="brand" value="Café La Arepa">
-      <label for="logo">Logo (PNG o JPG, se recorta en círculo)</label>
-      <input type="file" id="logo" accept=".png,.jpg,.jpeg,.webp">
-      <div class="row">
-        <div>
-          <label for="language">Idioma</label>
-          <select id="language"><option value="es">Español</option><option value="en">English</option></select>
-        </div>
-        <div>
-          <label for="font">Fuente</label>
-          <select id="font"><option value="auto">auto</option></select>
-        </div>
-      </div>
-    </section>
-
-    <section>
-      <h2>Sedes</h2>
-      <div id="locations"></div>
-      <button type="button" class="ghost" id="add">+ Añadir sede</button>
-      <p class="hint">Pega el enlace "Pedir reseñas" de tu Perfil de Empresa de Google (g.page/r/…/review) o un Place ID.</p>
-    </section>
-
-    <section>
-      <h2>Textos</h2>
-      <label for="title">Título</label>
-      <input type="text" id="title" placeholder="¡DÉJANOS TU OPINIÓN!">
-      <label for="subtitle">Subtítulo</label>
-      <input type="text" id="subtitle" placeholder="¿Cómo fue tu experiencia hoy?">
-      <p class="hint">Google prohíbe ofrecer premios por reseñas o pedirlas solo a clientes satisfechos.</p>
-    </section>
-
-    <section>
-      <h2>Colores</h2>
-      <div class="colors" id="colors"></div>
-    </section>
-  </form>
-
-  <div class="preview">
-    <div class="stage" id="stage"><span class="hint">La vista previa aparecerá aquí.</span></div>
-    <div class="tabs" id="tabs"></div>
-    <div class="status" id="status"></div>
-    <div class="downloads" id="downloads"></div>
+<div class="wrap">
+  <div class="hero">
+    <h1>Consigue más <em>reseñas en Google</em> con un QR que tus clientes sí escanean</h1>
+    <p>Crea códigos QR con tu logo y volantes listos para imprimir, con tus colores y para todas tus sedes. Gratis, sin registro y open source.</p>
+    <div class="badges"><span>✓ Sin registro</span><span>✓ PDF A4 y A5 para imprenta</span><span>✓ Comprobamos que cada QR escanee</span><span>✓ Tus archivos se borran en 10 min</span></div>
   </div>
-</main>
 
-<footer>Open source · Hecho por <a href="https://arepabytes.tech/" target="_blank" rel="noopener">ArepaBytes</a></footer>
+  <main class="tool">
+    <form id="form" autocomplete="off">
+      <section class="block">
+        <h2 class="label">1 · Tu negocio</h2>
+        <label for="brand">Nombre del negocio</label>
+        <input type="text" id="brand" maxlength="100" value="Café La Arepa">
+        <label for="logo">Logo (PNG, JPG o WEBP, máx. 5 MB; se recorta en círculo)</label>
+        <input type="file" id="logo" accept=".png,.jpg,.jpeg,.webp">
+        <div class="row">
+          <div>
+            <label for="language">Idioma del volante</label>
+            <select id="language"><option value="es">Español</option><option value="en">English</option></select>
+          </div>
+          <div>
+            <label for="font">Fuente</label>
+            <select id="font"><option value="auto">auto</option></select>
+          </div>
+        </div>
+      </section>
+
+      <section class="block">
+        <h2 class="label">2 · Sedes</h2>
+        <div id="locations"></div>
+        <button type="button" class="ghost" id="add">+ Añadir sede</button>
+        <p class="hint">Pega el enlace "Pedir reseñas" de tu Perfil de Empresa de Google (g.page/r/…/review) o un Place ID. <a href="#enlace">¿Dónde lo encuentro?</a></p>
+      </section>
+
+      <section class="block">
+        <h2 class="label">3 · Textos y colores</h2>
+        <label for="title">Título</label>
+        <input type="text" id="title" maxlength="100" placeholder="¡DÉJANOS TU OPINIÓN!">
+        <label for="subtitle">Subtítulo</label>
+        <input type="text" id="subtitle" maxlength="100" placeholder="¿Cómo fue tu experiencia hoy?">
+        <div class="colors" id="colors" style="margin-top:14px"></div>
+      </section>
+
+      <button type="button" class="cta" id="build">Generar mi kit para imprimir</button>
+      <p class="hint">Google prohíbe ofrecer premios a cambio de reseñas o pedirlas solo a clientes satisfechos.</p>
+    </form>
+
+    <div class="preview">
+      <div class="stage" id="stage" aria-live="polite"><span class="hint">La vista previa aparecerá aquí.</span></div>
+      <div class="tabs" id="tabs"></div>
+      <div class="status" id="status" aria-live="polite"></div>
+      <div class="downloads" id="downloads"></div>
+    </div>
+  </main>
+</div>
+
+<div class="info">
+  <div class="wrap">
+    <h2 id="como-funciona">Cómo funciona</h2>
+    <div class="steps">
+      <div><b>Paso 1</b>Copia el enlace para pedir reseñas desde tu Perfil de Empresa de Google.</div>
+      <div><b>Paso 2</b>Sube tu logo, elige tus colores y añade una fila por cada sede.</div>
+      <div><b>Paso 3</b>Descarga los PDF (A4 con 2 volantes por hoja o A5 con sangrado para imprenta) y el QR en PNG o SVG.</div>
+      <div><b>Paso 4</b>Imprímelos y colócalos donde el cliente termina su visita: caja, mesas, bolsas, factura.</div>
+    </div>
+
+    <h2 id="preguntas">Preguntas frecuentes</h2>
+    <details id="enlace"><summary>¿Dónde encuentro el enlace para pedir reseñas?</summary>
+      <p>Busca tu negocio en Google o entra en business.google.com, abre tu Perfil de Empresa y pulsa "Pedir reseñas". Copia el enlace que aparece (empieza por g.page/r/). También puedes usar el Place ID de tu negocio.</p></details>
+    <details><summary>¿Es gratis de verdad?</summary>
+      <p>Sí. QRseña es software libre con licencia MIT. Puedes usarlo aquí, instalarlo en tu computador o integrarlo en tus propias herramientas.</p></details>
+    <details><summary>¿Guardan mi logo o mis datos?</summary>
+      <p>No. La vista previa se genera en memoria y los archivos del kit se borran automáticamente a los 10 minutos. No hay cuentas ni base de datos.</p></details>
+    <details><summary>¿Por qué comprueban que el QR escanee?</summary>
+      <p>Un QR con logo y degradado puede volverse ilegible si los colores tienen poco contraste. Antes de entregarte el kit decodificamos cada QR, también a tamaño pequeño, y te avisamos si hay un problema.</p></details>
+    <details><summary>¿Puedo ofrecer un descuento a cambio de la reseña?</summary>
+      <p>No. Las políticas de Google prohíben incentivar reseñas o pedirlas solo a clientes contentos, y puede costarte la eliminación de reseñas. Pide la opinión a todos por igual.</p></details>
+    <details><summary>¿Tiene algo que ver con Google?</summary>
+      <p>No. QRseña es un proyecto independiente y no está afiliado, patrocinado ni respaldado por Google. "Google" es una marca de Google LLC.</p></details>
+
+    <div class="devs">
+      <b>¿Eres desarrollador o usas agentes de IA?</b><br>
+      Instálalo con <code>uvx qrsena ui</code>, conéctalo a Claude u otro agente como servidor MCP (<code>uvx qrsena mcp</code>) o usa la librería de Python.
+      Código en <a href="https://github.com/conantkd/qrsena" target="_blank" rel="noopener">GitHub</a>.
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div class="wrap">
+    <span>QRseña v{{VERSION}} · Open source (MIT) · No afiliado a Google.</span>
+    <span>¿Necesitas una web o una herramienta a medida para tu negocio? <a href="https://arepabytes.tech/" target="_blank" rel="noopener">Hecho por ArepaBytes</a></span>
+  </div>
+</footer>
 
 <script>
 const COLORS = [
@@ -111,20 +203,22 @@ const COLORS = [
   ["text_muted", "Texto suave", "#5C4434"], ["background", "Fondo", "#FFFDF9"],
   ["stars", "Estrellas", "#F59E0B"],
 ];
+const LABELS = { a4: "PDF A4 (2 por hoja)", a5: "PDF A5 (imprenta)", png: "QR PNG", svg: "QR SVG" };
 const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 let previewIndex = 0, timer = null, inflight = null;
 
 function colorInputs() {
   $("colors").innerHTML = COLORS.map(([key, label, value]) =>
-    `<label class="color"><input type="color" data-key="${key}" value="${value}">${label}</label>`).join("");
+    `<label class="color"><input type="color" data-key="${key}" value="${value}" aria-label="${label}">${label}</label>`).join("");
 }
 
 function addLocation(name = "", link = "") {
   const row = document.createElement("div");
   row.className = "loc";
-  row.innerHTML = `<input type="text" placeholder="Sede Norte" class="loc-name">
-    <input type="text" placeholder="https://g.page/r/…/review" class="loc-link">
-    <button type="button" class="remove" title="Quitar">✕</button>`;
+  row.innerHTML = `<input type="text" maxlength="100" placeholder="Sede Norte" class="loc-name" aria-label="Nombre de la sede">
+    <input type="text" maxlength="500" placeholder="https://g.page/r/…/review" class="loc-link" aria-label="Enlace de reseñas">
+    <button type="button" class="remove" title="Quitar sede" aria-label="Quitar sede">✕</button>`;
   row.querySelector(".loc-name").value = name;
   row.querySelector(".loc-link").value = link;
   row.querySelector(".remove").onclick = () => {
@@ -149,62 +243,97 @@ function readConfig() {
   };
 }
 
-function schedule() { clearTimeout(timer); timer = setTimeout(generate, 600); }
-
-async function generate() {
-  const config = readConfig();
-  if (!config.brand_name || !config.locations.length) {
-    $("status").innerHTML = '<span class="bad">Escribe el nombre del negocio y al menos una sede con su enlace.</span>';
-    return;
-  }
-  previewIndex = Math.min(previewIndex, config.locations.length - 1);
+function formData(config, extra = {}) {
   const body = new FormData();
   body.append("config", JSON.stringify(config));
-  body.append("preview", previewIndex);
+  for (const [k, v] of Object.entries(extra)) body.append(k, v);
   if ($("logo").files[0]) body.append("logo", $("logo").files[0]);
+  return body;
+}
 
+async function post(url, body, signal) {
+  const res = await fetch(url, { method: "POST", body, signal });
+  let data = {};
+  try { data = await res.json(); } catch { /* non-JSON error page */ }
+  if (!res.ok) {
+    const d = data.detail;
+    throw new Error(Array.isArray(d) ? "Datos incompletos." : d || `Error ${res.status}`);
+  }
+  return data;
+}
+
+function valid(config) {
+  if (config.brand_name && config.locations.length) return true;
+  $("status").innerHTML = '<span class="bad">Escribe el nombre del negocio y al menos una sede con su enlace.</span>';
+  return false;
+}
+
+function schedule() {
+  clearTimeout(timer);
+  $("downloads").innerHTML = "";
+  timer = setTimeout(preview, 600);
+}
+
+async function preview() {
+  const config = readConfig();
+  if (!valid(config)) return;
+  previewIndex = Math.min(previewIndex, config.locations.length - 1);
   if (inflight) inflight.abort();
   inflight = new AbortController();
   $("stage").classList.add("loading");
   try {
-    const res = await fetch("/api/build", { method: "POST", body, signal: inflight.signal });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.detail || "Error al generar");
-    render(data, config);
+    const data = await post("/api/preview", formData(config, { index: previewIndex }), inflight.signal);
+    $("stage").innerHTML = `<img alt="Vista previa del volante" src="${data.preview}">`;
+    $("tabs").innerHTML = config.locations.length > 1 ? config.locations.map((l, i) =>
+      `<button type="button" class="ghost ${i === previewIndex ? "active" : ""}" data-i="${i}">${esc(l.name)}</button>`).join("") : "";
+    $("tabs").querySelectorAll("button").forEach((b) => (b.onclick = () => { previewIndex = +b.dataset.i; preview(); }));
+    const s = data.scan;
+    $("status").innerHTML = s.ok && s.ok_small !== false
+      ? '<span class="ok">✓ Este QR escanea correctamente.</span>'
+      : `<span class="bad">⚠ ${esc(s.message)}</span>`;
   } catch (err) {
-    if (err.name !== "AbortError") $("status").innerHTML = `<span class="bad">⚠ ${err.message}</span>`;
+    if (err.name !== "AbortError") $("status").innerHTML = `<span class="bad">⚠ ${esc(err.message)}</span>`;
   } finally {
     $("stage").classList.remove("loading");
   }
 }
 
-function render(data, config) {
-  $("stage").innerHTML = `<img alt="Vista previa del volante" src="${data.preview}">`;
-  $("tabs").innerHTML = config.locations.map((l, i) =>
-    `<button type="button" class="ghost ${i === previewIndex ? "active" : ""}" data-i="${i}">${l.name}</button>`).join("");
-  $("tabs").querySelectorAll("button").forEach((b) => (b.onclick = () => { previewIndex = +b.dataset.i; generate(); }));
-
-  const lines = data.warnings.map((w) => `<div class="bad">⚠ ${w}</div>`);
-  if (data.ok && !data.warnings.length) lines.push('<div class="ok">✓ Todos los QR escanean correctamente.</div>');
-  $("status").innerHTML = lines.join("");
-
-  const labels = { a4: "PDF A4 (2 por hoja)", a5: "PDF A5 (carteles)", png: "QR PNG", svg: "QR SVG" };
-  const links = [`<a class="zip" href="${data.zip}">⬇ Descargar todo (.zip)</a>`];
-  for (const [kind, urls] of Object.entries(data.files))
-    urls.forEach((u, i) => links.push(`<a href="${u}" download>${labels[kind]}${urls.length > 1 ? " · " + config.locations[i].name : ""}</a>`));
-  $("downloads").innerHTML = links.join("");
+async function buildKit() {
+  const config = readConfig();
+  if (!valid(config)) return;
+  const btn = $("build");
+  btn.disabled = true; btn.textContent = "Generando tu kit…";
+  try {
+    const data = await post("/api/build", formData(config));
+    const lines = data.warnings.map((w) => `<div class="bad">⚠ ${esc(w)}</div>`);
+    if (data.ok && !data.warnings.length) lines.push('<div class="ok">✓ Kit listo. Todos los QR escanean correctamente.</div>');
+    lines.push(`<div class="hint">Los enlaces caducan en ${Math.round(data.expires_in / 60)} minutos.</div>`);
+    $("status").innerHTML = lines.join("");
+    const links = [`<a class="zip" href="${data.zip}">⬇ Descargar todo (.zip)</a>`];
+    for (const [kind, urls] of Object.entries(data.files))
+      urls.forEach((u, i) => links.push(`<a href="${u}" download>${LABELS[kind] || kind}${urls.length > 1 && config.locations[i] ? " · " + esc(config.locations[i].name) : ""}</a>`));
+    $("downloads").innerHTML = links.join("");
+    $("downloads").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  } catch (err) {
+    $("status").innerHTML = `<span class="bad">⚠ ${esc(err.message)}</span>`;
+  } finally {
+    btn.disabled = false; btn.textContent = "Generar mi kit para imprimir";
+  }
 }
 
 async function init() {
   colorInputs();
   addLocation("Sede Centro", "https://g.page/r/EXAMPLE-CENTRO/review");
   addLocation("Sede Norte", "https://g.page/r/EXAMPLE-NORTE/review");
-  const fonts = await (await fetch("/api/fonts")).json();
-  $("font").innerHTML = fonts.map((f) => `<option>${f}</option>`).join("");
+  try {
+    const fonts = await (await fetch("/api/fonts")).json();
+    $("font").innerHTML = fonts.map((f) => `<option>${esc(f)}</option>`).join("");
+  } catch { /* keep "auto" */ }
   $("form").addEventListener("input", schedule);
   $("form").addEventListener("change", schedule);
   $("add").onclick = () => addLocation();
-  generate();
+  $("build").onclick = buildKit;
+  preview();
 }
 init();
 </script>

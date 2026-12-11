@@ -1,6 +1,6 @@
 [project]
 name = "qrsena"
-version = "0.1.1"
+version = "0.1.2"
 description = "Styled QR codes and print-ready flyers that ask customers for Google reviews. CLI, local web UI and MCP server for AI agents."
 readme = "README.md"
 license = "MIT"

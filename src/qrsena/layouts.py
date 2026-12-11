@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 from pathlib import Path
+from typing import BinaryIO
 
 from PIL import Image, ImageOps
 from reportlab.lib.colors import HexColor
@@ -122,16 +123,20 @@ def draw_flyer(
     c.roundRect(cx - 30, footer_y - 12, 60, 2, radius=1, fill=1, stroke=0)
 
 
+def _target(path: Path | BinaryIO):
+    return str(path) if isinstance(path, (str, Path)) else path
+
+
 def build_a4_sheets(
-    path: Path, config: BrandConfig, qrs: list[Image.Image], fonts: tuple[str, str]
-) -> Path:
+    path: Path | BinaryIO, config: BrandConfig, qrs: list[Image.Image], fonts: tuple[str, str]
+) -> Path | BinaryIO:
     """A4 landscape pages with two A5 flyers each, ready to cut in half.
 
     With an odd number of locations the last one fills both halves of its page.
     """
     page_w, page_h = A4_LANDSCAPE
     half = page_w / 2
-    c = canvas.Canvas(str(path), pagesize=A4_LANDSCAPE)
+    c = canvas.Canvas(_target(path), pagesize=A4_LANDSCAPE)
     c.setTitle(f"{config.brand_name} - A4 x2")
 
     pairs = list(zip(config.locations, qrs))
@@ -159,11 +164,11 @@ def build_a4_sheets(
 
 
 def build_a5_posters(
-    path: Path, config: BrandConfig, qrs: list[Image.Image], fonts: tuple[str, str]
-) -> Path:
+    path: Path | BinaryIO, config: BrandConfig, qrs: list[Image.Image], fonts: tuple[str, str]
+) -> Path | BinaryIO:
     """One A5 poster per location, with bleed and crop marks for print shops."""
     w, h = A5
-    c = canvas.Canvas(str(path), pagesize=(w + BLEED * 2, h + BLEED * 2))
+    c = canvas.Canvas(_target(path), pagesize=(w + BLEED * 2, h + BLEED * 2))
     c.setTitle(f"{config.brand_name} - A5")
     for location, qr_img in zip(config.locations, qrs):
         draw_flyer(c, BLEED, BLEED, w, h, config, location, qr_img, fonts)

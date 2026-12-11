@@ -135,6 +135,30 @@ Or in two steps:
 
 The plugin adds the skill and starts the MCP server with `uvx`, so [uv](https://docs.astral.sh/uv/) must be installed.
 
+## Self-hosting the web app
+
+A multi-arch Docker image (amd64 and arm64) is published with every release:
+
+```bash
+docker run --rm -p 127.0.0.1:8000:8000 ghcr.io/conantkd/qrsena
+```
+
+For a public server, [`deploy/`](deploy/) has a `docker-compose.yml` that puts the app behind
+[Caddy](https://caddyserver.com) (automatic HTTPS), a `Caddyfile` with security headers, and
+`setup-vm.sh`, which prepares a fresh Ubuntu 24.04 server (Docker, firewall, automatic updates).
+In public mode the app limits requests per IP, caps logo size and number of locations, renders
+previews in memory and deletes generated kits after 10 minutes. Settings, all optional:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `QRSENA_PUBLIC` | `1` in the image | Turn on rate limits and trust the proxy's client IP |
+| `QRSENA_BASE_URL` | empty | Public URL, used for canonical links, Open Graph and the sitemap |
+| `QRSENA_JOB_TTL` | `600` | Seconds before a generated kit is deleted |
+| `QRSENA_MAX_LOGO_MB` | `5` | Largest logo upload |
+| `QRSENA_MAX_LOCATIONS` | `20` | Locations per kit |
+| `QRSENA_PREVIEWS_PER_MINUTE` / `QRSENA_BUILDS_PER_MINUTE` | `40` / `6` | Per-IP limits |
+| `QRSENA_MAX_CONCURRENT` | `2` | Renders running at the same time |
+
 ## Python API
 
 ```python

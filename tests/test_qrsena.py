@@ -52,6 +52,22 @@ def test_build_from_example(tmp_path):
             assert Path(path).stat().st_size > 0
 
 
+def test_web_preview_endpoint():
+    client = TestClient(app)
+    config = json.loads(EXAMPLE.read_text(encoding="utf-8"))
+    config.pop("logo")
+    logo = (EXAMPLE.parent / "cafe-la-arepa-logo.png").read_bytes()
+    response = client.post(
+        "/api/preview",
+        data={"config": json.dumps(config), "index": "1"},
+        files={"logo": ("logo.png", logo, "image/png")},
+    )
+    assert response.status_code == 200, response.text
+    data = response.json()
+    assert data["preview"].startswith("data:image/png;base64,")
+    assert data["scan"]["ok"]
+
+
 def test_web_build_endpoint():
     client = TestClient(app)
     config = json.loads(EXAMPLE.read_text(encoding="utf-8"))
@@ -60,11 +76,41 @@ def test_web_build_endpoint():
     assert response.status_code == 200, response.text
     data = response.json()
     assert data["ok"]
-    assert client.get(data["preview"]).status_code == 200
+    assert client.get(data["files"]["a4"][0]).status_code == 200
     assert client.get(data["zip"]).headers["content-type"] == "application/zip"
+    assert client.get("/files/not-a-job/x.pdf").status_code == 404
 
 
-def test_web_rejects_bad_config():
+def test_web_rejects_bad_input():
     client = TestClient(app)
-    response = client.post("/api/build", data={"config": json.dumps({"brand_name": "X", "locations": []})})
+    bad = [
+        {"brand_name": "X", "locations": []},
+        {"brand_name": "X" * 500, "locations": [{"name": "A", "link": "https://g.page/r/x/review"}]},
+        {"brand_name": "X", "palette": {"primary": "red;"}, "locations": [{"name": "A", "link": "https://g.page/r/x/review"}]},
+    ]
+    for config in bad:
+        response = client.post("/api/preview", data={"config": json.dumps(config)})
+        assert response.status_code == 422, config
+    response = client.post(
+        "/api/preview",
+        data={"config": json.dumps(bad[0] | {"locations": [{"name": "A", "link": "https://g.page/r/x/review"}]})},
+        files={"logo": ("logo.png", b"not an image", "image/png")},
+    )
     assert response.status_code == 422
+
+
+def test_rate_limiter():
+    from qrsena.web.app import RateLimiter
+
+    limiter = RateLimiter()
+    assert all(limiter.allow("1.2.3.4", "build", 3) for _ in range(3))
+    assert not limiter.allow("1.2.3.4", "build", 3)
+    assert limiter.allow("5.6.7.8", "build", 3)
+
+
+def test_landing_page():
+    client = TestClient(app)
+    html = client.get("/").text
+    assert "No afiliado a Google" in html and "{{" not in html
+    assert client.get("/robots.txt").status_code == 200
+    assert client.get("/healthz").text == "ok"

@@ -1,0 +1,36 @@
+# QRseña behind Caddy (automatic HTTPS). Copy this folder to the server, then:
+#   cp .env.example .env   # set DOMAIN and ACME_EMAIL
+#   docker compose up -d
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    env_file: .env
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - qrsena
+
+  qrsena:
+    image: ghcr.io/conantkd/qrsena:latest
+    restart: unless-stopped
+    environment:
+      QRSENA_BASE_URL: https://${DOMAIN}
+    # No published ports: only Caddy can reach the app.
+    read_only: true
+    tmpfs:
+      - /tmp:size=512m
+    mem_limit: 1g
+    cpus: 1.5
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  caddy_data:
+  caddy_config:

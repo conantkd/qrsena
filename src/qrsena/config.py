@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 from typing import Any
@@ -27,6 +28,18 @@ TEXTS: dict[str, dict[str, str]] = {
         "cut": "--  Cut here  --",
     },
 }
+
+
+_HEX_RE = re.compile(r"^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$")
+MAX_TEXT_LENGTH = 100
+MAX_LINK_LENGTH = 500
+
+
+def _check_length(field_name: str, value: Any, limit: int) -> None:
+    if not isinstance(value, str):
+        raise ValueError(f"'{field_name}' must be text.")
+    if len(value) > limit:
+        raise ValueError(f"'{field_name}' is too long ({len(value)} characters, maximum {limit}).")
 
 
 @dataclass
@@ -86,12 +99,21 @@ class BrandConfig:
             raise ValueError("'locations' needs at least one location with 'name' and 'link'.")
         locations = []
         for loc in raw_locations:
-            if not loc.get("name") or not loc.get("link"):
+            if not isinstance(loc, dict) or not loc.get("name") or not loc.get("link"):
                 raise ValueError(f"Each location needs 'name' and 'link': {loc!r}")
+            _check_length("location name", loc["name"], MAX_TEXT_LENGTH)
+            _check_length("link", loc["link"], MAX_LINK_LENGTH)
             locations.append(Location(name=loc["name"], link=loc["link"]))
+        for key in ("brand_name", "title", "subtitle"):
+            if data.get(key):
+                _check_length(key, data[key], MAX_TEXT_LENGTH)
 
         known_palette = {f.name for f in fields(Palette)}
-        palette = Palette(**{k: v for k, v in (data.pop("palette", None) or {}).items() if k in known_palette})
+        colors = {k: v for k, v in (data.pop("palette", None) or {}).items() if k in known_palette}
+        for key, value in colors.items():
+            if not isinstance(value, str) or not _HEX_RE.match(value):
+                raise ValueError(f"Palette color '{key}' must be a hex color like #EB8219, got {value!r}.")
+        palette = Palette(**colors)
 
         for key in ("logo", "font_file"):
             if data.get(key) and base_dir is not None:

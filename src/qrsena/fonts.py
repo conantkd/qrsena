@@ -25,13 +25,17 @@ SYSTEM_FONTS: dict[str, list[tuple[Path, Path]]] = {
         (_WIN / "verdanab.ttf", _WIN / "verdana.ttf"),
         (_MAC / "Verdana Bold.ttf", _MAC / "Verdana.ttf"),
     ],
+    "Liberation Sans": [
+        (base / "liberation" / "LiberationSans-Bold.ttf", base / "liberation" / "LiberationSans-Regular.ttf")
+        for base in _LINUX
+    ],
     "DejaVu Sans": [
         (base / "dejavu" / "DejaVuSans-Bold.ttf", base / "dejavu" / "DejaVuSans.ttf") for base in _LINUX
     ],
 }
 
 # What "auto" tries, in order, before falling back to the built-in Helvetica.
-AUTO_ORDER = ["Century Gothic", "Arial", "DejaVu Sans"]
+AUTO_ORDER = ["Century Gothic", "Arial", "Liberation Sans", "DejaVu Sans"]
 
 BUILTIN = ("Helvetica-Bold", "Helvetica")
 
