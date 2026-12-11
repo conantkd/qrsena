@@ -95,7 +95,9 @@ A location's `link` can be the **"Ask for reviews"** link from your Google Busin
 claude mcp add qrsena -- uvx qrsena mcp
 ```
 
-It is also listed in the [official MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.conantkd/qrsena`.
+It is also listed in the [official MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.conantkd/qrsena`, and on [Glama](https://glama.ai/mcp/servers/@conantkd/qrsena).
+
+<a href="https://glama.ai/mcp/servers/@conantkd/qrsena"><img width="380" height="200" src="https://glama.ai/mcp/servers/@conantkd/qrsena/badge" alt="qrsena MCP server on Glama" /></a>
 
 Tools it exposes:
 
