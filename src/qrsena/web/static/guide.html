@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="{{html_lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}}</title>
+<meta name="description" content="{{description}}">
+<link rel="canonical" href="{{BASE_URL}}{{path}}">
+<link rel="alternate" hreflang="es" href="{{BASE_URL}}{{path_es}}">
+<link rel="alternate" hreflang="en" href="{{BASE_URL}}{{path_en}}">
+<link rel="alternate" hreflang="x-default" href="{{BASE_URL}}{{path_es}}">
+<link rel="icon" type="image/png" href="/favicon.png">
+<meta name="theme-color" content="#171B20">
+<meta property="og:type" content="article">
+<meta property="og:title" content="{{h1}}">
+<meta property="og:description" content="{{description}}">
+<meta property="og:url" content="{{BASE_URL}}{{path}}">
+<meta property="og:image" content="{{BASE_URL}}/og-image.png">
+<meta property="og:locale" content="{{og_locale}}">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Article","headline":"{{h1}}","description":"{{description}}",
+ "url":"{{BASE_URL}}{{path}}","image":"{{BASE_URL}}/og-image.png","inLanguage":"{{html_lang}}",
+ "datePublished":"2026-12-26","dateModified":"2026-12-26",
+ "author":{"@type":"Organization","name":"ArepaBytes","url":"https://arepabytes.tech/"}}
+</script>
+<style>
+  :root { --ink: #171B20; --muted: #5B6470; --line: #E5E1D8; --paper: #FFFBF5; --gold: #F2B32C; --orange: #D97830; --link: #A8500F; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 17px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--paper); }
+  a { color: var(--link); }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 0 20px; }
+  header, footer { background: var(--ink); color: #c9ced6; }
+  header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 14px; padding-bottom: 14px; }
+  header a { color: var(--gold); font-size: 14px; font-weight: 600; text-decoration: none; }
+  header .logo { color: #fff; font-weight: 800; font-size: 20px; }
+  header .logo span { color: var(--gold); }
+  h1 { font-size: clamp(28px, 5vw, 40px); line-height: 1.15; margin: 36px 0 12px; }
+  .lead { color: var(--muted); font-size: 18px; margin: 0; }
+  h2 { font-size: 23px; line-height: 1.25; margin: 40px 0 10px; }
+  p { margin: 0 0 12px; }
+  ol, ul { margin: 0 0 12px; padding-left: 24px; }
+  li { margin-bottom: 6px; }
+  dl { margin: 0; border-top: 1px solid var(--line); }
+  dl div { display: grid; grid-template-columns: 190px 1fr; gap: 4px 16px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  dt { font-weight: 700; } dd { margin: 0; }
+  .say { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin: 0 0 12px; }
+  .say b { display: block; font-size: 14px; color: var(--link); }
+  .note { color: var(--muted); font-size: 15px; }
+  .cta { margin: 44px 0 56px; padding: 26px 24px; border-radius: 14px; background: var(--ink); color: #fff; }
+  .cta h2 { margin: 0 0 6px; }
+  .cta p { color: #c9ced6; }
+  .btn { display: inline-block; background: var(--gold); color: var(--ink); font-weight: 700; text-decoration: none; padding: 12px 20px; border-radius: 8px; }
+  footer { font-size: 13px; }
+  footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; padding-top: 20px; padding-bottom: 20px; }
+  footer a { color: var(--gold); }
+  @media (max-width: 560px) { dl div { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="logo" href="{{home}}">⭐ QR<span>seña</span></a>
+    <a href="{{other_path}}" hreflang="{{other_lang}}">{{other_label}}</a>
+  </div>
+</header>
+<main class="wrap">
+  <h1>{{h1}}</h1>
+  <p class="lead">{{lead}}</p>
+{{body}}
+  <div class="cta">
+    <h2>{{cta_title}}</h2>
+    <p>{{cta_text}}</p>
+    <a class="btn" href="{{home}}">{{cta_button}}</a>
+  </div>
+</main>
+<footer>
+  <div class="wrap"><span>{{footer_left}}</span><span>{{footer_right}}</span></div>
+</footer>
+</body>
+</html>

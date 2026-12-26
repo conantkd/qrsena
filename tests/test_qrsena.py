@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 
 from qrsena import BrandConfig, build, check_scan, make_qr, review_link
 from qrsena.links import describe_link, resolve_link
+from qrsena.web import guide
 from qrsena.web.app import app
 
 EXAMPLE = Path(__file__).parent.parent / "examples" / "cafe-la-arepa.json"
@@ -181,6 +182,20 @@ def test_landing_page():
     assert 'lang="en"' in english and "Not affiliated with Google" in english and "{{" not in english
     assert client.get("/robots.txt").status_code == 200
     assert client.get("/healthz").text == "ok"
+
+
+def test_guide_pages_link_to_each_other_and_to_the_app(monkeypatch):
+    client = TestClient(app)
+    monkeypatch.setattr("qrsena.web.app.BASE_URL", "https://example.com")
+    sitemap = client.get("/sitemap.xml").text
+    for lang, path in guide.PATHS.items():
+        page = client.get(path)
+        assert page.status_code == 200 and "{{" not in page.text and f'lang="{lang}"' in page.text
+        assert all(other in page.text for other in guide.PATHS.values())
+        home = "/" if lang == "es" else "/en/"
+        assert f'class="btn" href="{home}"' in page.text
+        assert f'href="{path}"' in client.get(home).text
+        assert f"<loc>https://example.com{path}</loc>" in sitemap
 
 
 def test_palette_from_logo_keeps_qr_scannable():

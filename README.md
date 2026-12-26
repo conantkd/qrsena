@@ -71,7 +71,7 @@ qrsena palette logo.png                                              # suggest c
 qrsena fonts                                                         # fonts you can use
 ```
 
-A location's `link` can be the **"Ask for reviews"** link from your Google Business Profile (`g.page/r/.../review`) or a **Place ID** ([find yours here](https://developers.google.com/maps/documentation/places/web-service/place-id)).
+A location's `link` can be the review link from your Google Business Profile (**Read reviews → Get more reviews**, `g.page/r/.../review`) or a **Place ID** ([find yours here](https://developers.google.com/maps/documentation/places/web-service/place-id)).
 
 ## 3. MCP server for AI agents
 

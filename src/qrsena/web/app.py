@@ -47,7 +47,7 @@ from ..links import is_google_link, resolve_link
 from ..palette import PRESETS, suggest
 from ..qr import make_qr
 from ..validate import check_scan
-from . import i18n
+from . import guide, i18n
 
 
 def _env_int(name: str, default: int) -> int:
@@ -294,6 +294,24 @@ def _render_page(lang: str) -> str:
 _PAGES = {lang: _render_page(lang) for lang in i18n.LANGUAGES}
 
 
+def _render_guide(lang: str) -> str:
+    other = "en" if lang == "es" else "es"
+    texts = {
+        **guide.GUIDE[lang],
+        "BASE_URL": BASE_URL,
+        "path": guide.PATHS[lang],
+        "path_es": guide.PATHS["es"],
+        "path_en": guide.PATHS["en"],
+        "other_path": guide.PATHS[other],
+        "other_lang": other,
+    }
+    return _PLACEHOLDER.sub(lambda m: texts.get(m.group(1), m.group(0)), _GUIDE_TEMPLATE)
+
+
+_GUIDE_TEMPLATE = (STATIC / "guide.html").read_text(encoding="utf-8")
+_GUIDES = {lang: _render_guide(lang) for lang in i18n.LANGUAGES}
+
+
 @app.get("/", response_class=HTMLResponse)
 def index() -> str:
     return _PAGES["es"]
@@ -307,6 +325,16 @@ def index_en() -> str:
 @app.get("/en", include_in_schema=False)
 def index_en_redirect() -> RedirectResponse:
     return RedirectResponse("/en/", status_code=308)
+
+
+@app.get(guide.PATHS["es"], response_class=HTMLResponse)
+def guide_es() -> str:
+    return _GUIDES["es"]
+
+
+@app.get(guide.PATHS["en"], response_class=HTMLResponse)
+def guide_en() -> str:
+    return _GUIDES["en"]
 
 
 @app.get("/favicon.png")
@@ -331,10 +359,11 @@ def robots() -> str:
 def sitemap() -> Response:
     if not BASE_URL:
         raise HTTPException(404)
+    urls = "".join(f"<url><loc>{BASE_URL}{path}</loc></url>" for path in ("/", "/en/", *guide.PATHS.values()))
     xml = (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
-        f"<url><loc>{BASE_URL}/</loc></url><url><loc>{BASE_URL}/en/</loc></url></urlset>\n"
+        f"{urls}</urlset>\n"
     )
     return Response(xml, media_type="application/xml")
 

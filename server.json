@@ -8,12 +8,12 @@
     "source": "github"
   },
   "websiteUrl": "https://qrsena.arepabytes.tech/en/",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "packages": [
     {
       "registryType": "pypi",
       "identifier": "qrsena",
-      "version": "0.1.3",
+      "version": "0.1.4",
       "runtimeHint": "uvx",
       "transport": {
         "type": "stdio"

@@ -17,6 +17,9 @@ PAGE: dict[str, dict[str, str]] = {
         "og_title": "QRseña · QR y volantes para pedir reseñas en Google",
         "og_description": "QR con tu logo y volantes listos para imprimir, gratis y open source.",
         "nav_how": "Cómo funciona",
+        "nav_guide": "Guía",
+        "guide_path": "/como-pedir-resenas-google/",
+        "guide_title": "Guía: cómo pedir reseñas",
         "nav_faq": "Preguntas",
         "hero_title": "Consigue más <em>reseñas en Google</em> con un QR que tus clientes sí escanean",
         "hero_text": "Crea códigos QR con tu logo y volantes listos para imprimir, con tus colores y para todas tus sedes. Gratis, sin registro y open source.",
@@ -32,7 +35,7 @@ PAGE: dict[str, dict[str, str]] = {
         "font": "Fuente",
         "step_locations": "2 · Sedes",
         "add_location": "+ Añadir sede",
-        "locations_hint": 'Pega el enlace "Pedir reseñas" de tu Perfil de Empresa de Google (g.page/r/…/review) o un Place ID. <a href="#enlace">¿Dónde lo encuentro?</a>',
+        "locations_hint": 'Pega el enlace de reseñas de tu perfil de Google (g.page/r/…/review) o un Place ID. <a href="#enlace">¿Dónde lo encuentro?</a>',
         "step_texts": "3 · Diseño",
         "texts_label": "Personalizar textos",
         "steps_label": "Pasos",
@@ -58,7 +61,7 @@ PAGE: dict[str, dict[str, str]] = {
         "faq_title": "Preguntas frecuentes",
         "faq": """
 <details id="enlace"><summary>¿Dónde encuentro el enlace para pedir reseñas?</summary>
-<p>Busca tu negocio en Google o entra en business.google.com, abre tu Perfil de Empresa y pulsa "Pedir reseñas". Copia el enlace que aparece (empieza por g.page/r/). También puedes usar el Place ID de tu negocio.</p></details>
+<p>Desde un computador, busca tu negocio en Google, abre tu perfil y entra en "Leer opiniones" y luego "Obtener más opiniones" (en España, "Leer reseñas" y "Consigue más reseñas"). Copia el enlace que aparece (empieza por g.page/r/). También puedes usar el Place ID de tu negocio.</p></details>
 <details><summary>¿Es gratis de verdad?</summary>
 <p>Sí. QRseña es software libre con licencia MIT. Puedes usarlo aquí, instalarlo en tu computador o integrarlo en tus propias herramientas.</p></details>
 <details><summary>¿Guardan mi logo o mis datos?</summary>
@@ -91,6 +94,9 @@ PAGE: dict[str, dict[str, str]] = {
         "og_title": "QRseña · QR codes and flyers that ask for Google reviews",
         "og_description": "QR codes with your logo and print-ready flyers, free and open source.",
         "nav_how": "How it works",
+        "nav_guide": "Guide",
+        "guide_path": "/en/how-to-ask-for-google-reviews/",
+        "guide_title": "Guide: how to ask for reviews",
         "nav_faq": "FAQ",
         "hero_title": "Get more <em>Google reviews</em> with a QR code your customers actually scan",
         "hero_text": "Create QR codes with your logo and print-ready flyers in your colors, for every location you have. Free, no sign-up, open source.",
@@ -106,7 +112,7 @@ PAGE: dict[str, dict[str, str]] = {
         "font": "Font",
         "step_locations": "2 · Locations",
         "add_location": "+ Add location",
-        "locations_hint": 'Paste the "Ask for reviews" link from your Google Business Profile (g.page/r/…/review) or a Place ID. <a href="#enlace">Where do I find it?</a>',
+        "locations_hint": 'Paste the review link from your Google Business Profile (g.page/r/…/review) or a Place ID. <a href="#enlace">Where do I find it?</a>',
         "step_texts": "3 · Design",
         "texts_label": "Customize text",
         "steps_label": "Steps",
@@ -132,7 +138,7 @@ PAGE: dict[str, dict[str, str]] = {
         "faq_title": "Frequently asked questions",
         "faq": """
 <details id="enlace"><summary>Where do I find the review link?</summary>
-<p>Search for your business on Google or go to business.google.com, open your Business Profile and click "Ask for reviews". Copy the link it shows (it starts with g.page/r/). Your business's Place ID works too.</p></details>
+<p>On a computer, search for your business on Google, open your Business Profile and choose "Read reviews", then "Get more reviews". Copy the link it shows (it starts with g.page/r/). Your business's Place ID works too.</p></details>
 <details><summary>Is it really free?</summary>
 <p>Yes. QRseña is free software under the MIT license. Use it here, install it on your computer or build it into your own tools.</p></details>
 <details><summary>Do you keep my logo or my data?</summary>

@@ -21,9 +21,9 @@ _NO_LOGO = {
     "en": "Logo not found at {logo}; building without a logo.",
 }
 _NOT_REVIEW_LINK = {
-    "es": "{link} no es un enlace directo de reseñas de Google. Usa el enlace \"Pedir reseñas\" "
-    "del Perfil de Empresa de Google o un Place ID.",
-    "en": "{link} is not a direct Google review link. Use the 'Ask for reviews' link "
+    "es": "{link} no es un enlace directo de reseñas de Google. Usa el enlace para pedir reseñas "
+    "de tu perfil de Google o un Place ID.",
+    "en": "{link} is not a direct Google review link. Use the review link "
     "from Google Business Profile or a Place ID.",
 }
 

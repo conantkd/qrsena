@@ -13,9 +13,9 @@ Ask only for what is missing:
 
 - **Business name** (printed in the footer).
 - **Locations**: a name for each (for example "Sede Norte") and its review link. Accept either:
-  - the "Ask for reviews" link from Google Business Profile, like `https://g.page/r/XXXX/review`, or
+  - the review link from Google Business Profile, like `https://g.page/r/XXXX/review`, or
   - a Google **Place ID** (like `ChIJN1t_tDeuEmsRUsoyG83frY4`), which becomes a direct review link.
-  If the user has neither, explain: in Google Business Profile (search their business name on Google while signed in as the owner) choose **"Ask for reviews"** / **"Pedir reseñas"** and copy the link. Or find the Place ID with Google's Place ID Finder: https://developers.google.com/maps/documentation/places/web-service/place-id
+  If the user has neither, explain: in Google Business Profile (on a computer, search their business name on Google while signed in as the owner) choose **"Read reviews" → "Get more reviews"** and copy the link. In Spanish the buttons are **"Leer opiniones" → "Obtener más opiniones"** (Latin America) or **"Leer reseñas" → "Consigue más reseñas"** (Spain). Or find the Place ID with Google's Place ID Finder: https://developers.google.com/maps/documentation/places/web-service/place-id
 - **Logo** (optional): an uploaded PNG or JPG. It is cropped to a circle.
 - **Colors** (optional): brand colors as hex. If the user names colors in words, choose matching hex values. If they give only a logo, you may pick colors that match it.
 - **Language** of the flyer texts and optional custom **title** / **subtitle**.
