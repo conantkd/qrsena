@@ -54,6 +54,9 @@ networks:
   front:
   app:
     internal: true
+    # Docker 28+: no address for the host on this network, so the app cannot reach its SSH either.
+    driver_opts:
+      com.docker.network.bridge.gateway_mode_ipv4: isolated
 
 volumes:
   caddy_data:
