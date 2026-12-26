@@ -35,7 +35,8 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/conantkd/qrsena"
+Homepage = "https://qrsena.arepabytes.tech/en/"
+Repository = "https://github.com/conantkd/qrsena"
 Issues = "https://github.com/conantkd/qrsena/issues"
 "Made by" = "https://arepabytes.tech/"
 

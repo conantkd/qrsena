@@ -8,10 +8,13 @@
 [![MCP server](https://img.shields.io/badge/MCP-server-D97830.svg)](#3-mcp-server-for-ai-agents)
 
 **Styled QR codes and print-ready flyers that ask customers for Google reviews.**
-Use it from a local web app with live preview, the command line, a Claude skill, a Claude Code plugin, or let any AI agent do it through **MCP**.
+
+### 👉 [Try it online: qrsena.arepabytes.tech](https://qrsena.arepabytes.tech/en/) · [En español](https://qrsena.arepabytes.tech/)
+
+Free, no sign-up. You can also run it yourself: a local web app with live preview, the command line, a Claude skill, a Claude Code plugin, or let any AI agent do it through **MCP**.
 
 <p align="center">
-  <img src="docs/flyer-example.png" alt="Two A5 review flyers on an A4 sheet, with styled QR codes" width="720">
+  <a href="https://qrsena.arepabytes.tech/en/"><img src="docs/flyer-example.png" alt="Two A5 review flyers on an A4 sheet, with styled QR codes" width="720"></a>
 </p>
 
 ## Why QRseña
@@ -22,12 +25,12 @@ Use it from a local web app with live preview, the command line, a Claude skill,
 - 🏪 **Any number of locations:** one QR and one flyer per branch.
 - 🤖 **Works with AI agents:** an MCP server for Claude, Cursor and any MCP client.
 - 🌎 **Spanish and English** texts out of the box.
-- 🔒 **Runs locally:** your logo and links never leave your computer.
+- 🔒 **Private:** run it locally and your logo and links never leave your computer. The online version deletes generated files after about 10 minutes.
 - ⚖️ **Follows Google's review policies:** the default texts never offer rewards for reviews or ask only happy customers.
 
 ## Install
 
-Requires Python 3.12+. With [uv](https://docs.astral.sh/uv/):
+Nothing to install for the [online version](https://qrsena.arepabytes.tech/en/). To run it yourself you need Python 3.12+. With [uv](https://docs.astral.sh/uv/):
 
 ```bash
 uv tool install qrsena
