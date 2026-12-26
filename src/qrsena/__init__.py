@@ -7,7 +7,7 @@ from .palette import PRESETS, palette_from_logo
 from .qr import make_qr
 from .validate import check_scan
 
-__version__ = "0.1.2"
+__version__ = "0.1.3"
 
 __all__ = [
     "BrandConfig",

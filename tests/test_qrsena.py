@@ -99,6 +99,57 @@ def test_web_rejects_bad_input():
     assert response.status_code == 422
 
 
+def test_logo_only_reaches_allowed_image_parsers(monkeypatch):
+    """Other formats, even renamed to .png, are refused before Pillow tries to parse them."""
+    import io
+
+    from PIL import GifImagePlugin, Image, TiffImagePlugin
+
+    def boom(*args, **kwargs):
+        raise AssertionError("a parser outside the allowlist was used")
+
+    client = TestClient(app)
+    files = {}
+    for fmt in ("GIF", "TIFF", "BMP", "ICO"):
+        buf = io.BytesIO()
+        Image.new("RGB", (32, 32), "red").save(buf, format=fmt)
+        files[fmt] = buf.getvalue()
+    files["EPS"] = b"%!PS-Adobe-3.0 EPSF-3.0\n%%BoundingBox: 0 0 10 10\n%%EndComments\nshowpage\n"
+    files["SVG"] = b'<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'
+    files["broken PNG"] = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
+    monkeypatch.setattr(GifImagePlugin.GifImageFile, "_open", boom)
+    monkeypatch.setattr(TiffImagePlugin.TiffImageFile, "_open", boom)
+    for name, data in files.items():
+        response = client.post("/api/palette", files={"logo": ("logo.png", data, "image/png")})
+        assert response.status_code == 422, name
+
+    for fmt in ("PNG", "JPEG", "WEBP"):
+        buf = io.BytesIO()
+        Image.new("RGB", (64, 64), "#1E6B52").save(buf, format=fmt)
+        response = client.post("/api/palette", files={"logo": ("x", buf.getvalue(), "image/png")})
+        assert response.status_code == 200, fmt
+
+
+def test_expired_kits_are_deleted_on_a_timer(tmp_path, monkeypatch):
+    import os
+    import time
+
+    from qrsena.web import app as web
+
+    monkeypatch.setattr(web, "JOBS", tmp_path)
+    monkeypatch.setattr(web, "CLEANUP_INTERVAL_SECONDS", 0.05)
+    old, fresh = tmp_path / ("a" * 32), tmp_path / ("b" * 32)
+    with TestClient(app):  # runs the startup hook, no request is made
+        for job in (old, fresh):
+            (job / "out").mkdir(parents=True)
+        past = time.time() - web.JOB_TTL_SECONDS - 5
+        os.utime(old, (past, past))
+        deadline = time.time() + 5
+        while old.exists() and time.time() < deadline:
+            time.sleep(0.05)
+    assert not old.exists() and fresh.exists()
+
+
 def test_rate_limiter():
     from qrsena.web.app import RateLimiter
 

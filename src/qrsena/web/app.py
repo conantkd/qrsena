@@ -7,6 +7,7 @@ limits and trusts the proxy's forwarded client address.
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import io
 import json
@@ -20,6 +21,7 @@ import time
 import uuid
 import zipfile
 from collections import defaultdict, deque
+from contextlib import asynccontextmanager
 from dataclasses import asdict
 from pathlib import Path
 
@@ -70,7 +72,8 @@ _WORK_SLOTS = threading.BoundedSemaphore(_env_int("QRSENA_MAX_CONCURRENT", 2))
 STATIC = Path(__file__).parent / "static"
 JOBS = Path(tempfile.gettempdir()) / "qrsena-jobs"
 _JOB_RE = re.compile(r"^[0-9a-f]{32}$")
-_LOGO_FORMATS = {"PNG", "JPEG", "WEBP"}
+# The only image parsers an upload can reach: Pillow must not even try its other formats.
+_LOGO_FORMATS = ("PNG", "JPEG", "WEBP")
 
 log = logging.getLogger("qrsena.web")
 if not log.handlers:
@@ -79,7 +82,29 @@ if not log.handlers:
     log.addHandler(_handler)
     log.setLevel(logging.INFO)
 
-app = FastAPI(title="QRseña", docs_url=None, redoc_url=None, openapi_url=None)
+CLEANUP_INTERVAL_SECONDS = 60
+
+
+async def _cleanup_loop() -> None:
+    """Delete expired kits on a timer, so they go away even if nobody builds another one."""
+    while True:
+        try:
+            await run_in_threadpool(_clean_old_jobs)
+        except OSError as exc:
+            log.warning("cleanup failed: %s", exc)
+        await asyncio.sleep(CLEANUP_INTERVAL_SECONDS)
+
+
+@asynccontextmanager
+async def _lifespan(_app: FastAPI):
+    task = asyncio.create_task(_cleanup_loop())
+    try:
+        yield
+    finally:
+        task.cancel()
+
+
+app = FastAPI(title="QRseña", docs_url=None, redoc_url=None, openapi_url=None, lifespan=_lifespan)
 
 
 # ---------------------------------------------------------------- rate limit
@@ -130,7 +155,11 @@ def _clean_old_jobs() -> None:
         return
     cutoff = time.time() - JOB_TTL_SECONDS
     for job in JOBS.iterdir():
-        if job.is_dir() and job.stat().st_mtime < cutoff:
+        try:
+            expired = job.is_dir() and job.stat().st_mtime < cutoff
+        except FileNotFoundError:
+            continue  # another cleanup got there first
+        if expired:
             shutil.rmtree(job, ignore_errors=True)
 
 
@@ -176,19 +205,21 @@ async def _read_logo(request: Request, logo: UploadFile | None, dest_dir: Path |
     if len(data) > MAX_LOGO_BYTES:
         raise _reject(request, 413, "logo_too_big", i18n.error(lang, "logo_too_big", n=MAX_LOGO_BYTES // (1024 * 1024)))
     try:
-        with Image.open(io.BytesIO(data)) as probe:
+        with Image.open(io.BytesIO(data), formats=_LOGO_FORMATS) as probe:
             if probe.format not in _LOGO_FORMATS:
                 raise _reject(request, 422, f"logo_format_{probe.format}", i18n.error(lang, "logo_format"))
             if probe.width * probe.height > MAX_LOGO_PIXELS:
                 raise _reject(request, 422, "logo_pixels", i18n.error(lang, "logo_pixels"))
             probe.verify()
-        with Image.open(io.BytesIO(data)) as img:
+        with Image.open(io.BytesIO(data), formats=_LOGO_FORMATS) as img:
             img.load()
             img.thumbnail((1200, 1200))
             target = (dest_dir or Path(tempfile.mkdtemp(prefix="qrsena-logo-"))) / "logo.png"
             img.convert("RGBA").save(target, format="PNG")
             return target
-    except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as exc:
+    except UnidentifiedImageError as exc:
+        raise _reject(request, 422, "logo_format", i18n.error(lang, "logo_format")) from exc
+    except (OSError, SyntaxError, ValueError, Image.DecompressionBombError) as exc:
         raise _reject(request, 422, "logo_unreadable", i18n.error(lang, "logo_unreadable")) from exc
 
 
